@@ -1,0 +1,1 @@
+{{ inviter }} invited you to {{ facility }} on {{ app_name }}

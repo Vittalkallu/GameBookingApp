@@ -44,8 +44,14 @@ Open:
 - API docs (OpenAPI): http://localhost:8000/docs
 
 Demo accounts (password `courtbook-demo-pass`): `player@example.com`, `owner@example.com`,
-`manager@example.com`, `staff@example.com`. The owner must set up two-step verification before
-admin pages unlock (use any authenticator app: Aegis, 2FAS, Google Authenticator, 1Password…).
+`manager@example.com`, `staff@example.com`. The owner and the manager must set up two-step
+verification before admin and facility pages unlock (use any authenticator app: Aegis, 2FAS,
+Google Authenticator, 1Password…).
+
+Demo facilities (all in Austin, TX, managed by `manager@example.com`): **Riverside Pickleball
+Club** (approved, six courts, peak/weekend/holiday pricing; `staff@example.com` is on its team),
+**Eastside Badminton Academy** (awaiting review, so the owner has something to approve) and
+**Hill Country Tennis** (a bare draft).
 
 Using Docker Desktop instead of Colima works too; just skip the Colima steps.
 
@@ -81,6 +87,11 @@ All settings come from environment variables; `.env.example` documents each one,
 
 - **Google sign-in**: set `GOOGLE_OAUTH_ENABLED=true`, `GOOGLE_CLIENT_ID`,
   `GOOGLE_CLIENT_SECRET` (redirect URI: `http://localhost:5173/api/v1/auth/google/callback`).
+- **Geocoding**: `GEOCODER=nominatim` looks up facility coordinates from their address using
+  OpenStreetMap's public Nominatim service (sends the address to it; 1 request/second; results
+  cached). Default `none` works offline: managers type coordinates, and seed data has them.
+
+Uploaded facility photos are stored on local disk in `var/media/` (`STORAGE_DIR`).
 
 ## Project layout
 
@@ -97,13 +108,31 @@ Engineering conventions and the decisions log live in [CLAUDE.md](CLAUDE.md).
 ## Roadmap
 
 1. ✅ Project setup, authentication, roles
-2. Facility onboarding, approval, courts, schedules, pricing
+2. ✅ Facility onboarding, approval, courts, schedules, pricing
 3. Search, availability, holds, booking (payments stubbed)
 4. Payment provider interface, fake provider, memberships, booking payments, refunds,
    webhooks; optional Stripe test-mode provider
 5. Notifications, waitlist, recurring bookings, check-in
 6. Dashboards and reports
 7. Security review, load test, deployment notes
+
+## Facilities in a nutshell
+
+1. A signed-in user with two-step verification registers a facility at **List your facility**
+   (`/manage`) and becomes its manager. It starts as a private **draft**.
+2. The manager fills in details and photos, adds courts, weekly hours, closures and maintenance
+   blocks, and sets prices. The **Overview** tab shows a checklist of what's missing.
+3. **Submit for review** sends it to the platform owner (**Admin → Facilities**), who approves
+   it or requests changes with a reason. Managers get an email either way. Owners can later
+   suspend and reinstate a facility; while it's suspended its settings are read-only.
+4. Managers invite staff or co-managers by email from the **Team** tab. Staff can see courts
+   and the schedule but not pricing.
+
+Pricing: every rule is an hourly rate; a slot costs rate × minutes ÷ 60 (rounded to the cent),
+using the rule in force at the slot's start. Precedence: specific date > time of day >
+weekday/weekend > court rate > facility standard rate; at equal level a court-specific rule beats
+an all-courts rule, then higher priority, then newest. **Pricing → Price preview** shows the
+result for every slot of the coming week.
 
 ## Deploying later (short version)
 

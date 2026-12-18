@@ -1,0 +1,8 @@
+{% extends "_base.html" %}
+{% block body %}
+<p>Hello,</p>
+<p>{{ inviter }} invited you to join <strong>{{ facility }}</strong> on {{ app_name }} as {{ 'a manager' if role == 'manager' else 'staff' }}.</p>
+<p>Sign in (or create an account) with this email address, then accept the invite.</p>
+{% with url=url, label="Accept invite" %}{% include "_button.html" %}{% endwith %}
+<p>This invite expires in {{ expires_days }} days. If you weren't expecting it, you can ignore this email.</p>
+{% endblock %}

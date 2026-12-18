@@ -4,6 +4,8 @@ import { useId, useState } from "react";
 import { api, errorMessage, unwrap, type Schemas } from "@/api/client";
 import { Alert, Button, Card, PageLoading, PageTitle, TextField } from "@/components/ui";
 
+import { AdminNav } from "./Facilities";
+
 type User = Schemas["AdminUserOut"];
 
 export function AdminUsersPage() {
@@ -23,6 +25,7 @@ export function AdminUsersPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <AdminNav />
       <PageTitle lead="Search accounts and suspend or reactivate them. Every action is audited.">
         Users
       </PageTitle>

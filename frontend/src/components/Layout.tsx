@@ -45,10 +45,13 @@ export function Layout() {
             {me ? (
               <>
                 {me.platform_role === "owner" && (
-                  <NavLink to="/admin/users" className={navClass}>
+                  <NavLink to="/admin/facilities" className={navClass}>
                     Admin
                   </NavLink>
                 )}
+                <NavLink to="/manage" className={navClass}>
+                  {me.facility_roles.length > 0 ? "Manage" : "List your facility"}
+                </NavLink>
                 <NavLink to="/account" className={navClass}>
                   Account
                 </NavLink>

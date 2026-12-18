@@ -49,3 +49,57 @@ export async function expectAccessible(page: Page): Promise<void> {
 }
 
 export const PASSWORD = "e2e-correct-horse-battery";
+
+/** Sign up through the UI, confirm the email via Mailpit, and sign in. */
+export async function signUpAndSignIn(page: Page, email: string, name: string): Promise<void> {
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Date of birth").fill("1985-03-15");
+  await page.getByLabel(/I agree to the/).check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.goto((await linkFromEmail(email, "/verify-email")).replace(/^https?:\/\/[^/]+/, ""));
+  await expect(page.getByText("Email confirmed")).toBeVisible();
+  await signIn(page, email);
+}
+
+export async function signIn(page: Page, email: string): Promise<void> {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Turn on two-step verification for the signed-in user. Returns the TOTP secret. */
+export async function enrolMfa(page: Page): Promise<string> {
+  await page.goto("/account/two-step");
+  await page.getByRole("button", { name: "Start setup" }).click();
+  const secret = (await page.locator("code").textContent())!.trim();
+  await page.getByLabel(/6-digit code/).fill(totp(secret));
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByText("Two-step verification is on")).toBeVisible();
+  return secret;
+}
+
+/** Newest email to `to` whose subject contains `subject` (polls Mailpit). */
+export async function findEmail(
+  to: string,
+  subject: string,
+): Promise<{ Subject: string; Text: string }> {
+  for (let i = 0; i < 40; i++) {
+    const query = encodeURIComponent(`to:"${to}" subject:"${subject}"`);
+    const body = (await (await fetch(`${MAILPIT}/search?query=${query}`)).json()) as {
+      messages: { ID: string }[];
+    };
+    const first = body.messages?.[0];
+    if (first)
+      return (await (await fetch(`${MAILPIT}/message/${first.ID}`)).json()) as {
+        Subject: string;
+        Text: string;
+      };
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`No "${subject}" email for ${to}`);
+}

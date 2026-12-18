@@ -1,0 +1,7 @@
+Hi {{ name }},
+
+Good news: {{ facility }} has been approved on {{ app_name }}.
+
+Players will be able to find and book it once your facility membership is active.
+
+Open your facility: {{ url }}

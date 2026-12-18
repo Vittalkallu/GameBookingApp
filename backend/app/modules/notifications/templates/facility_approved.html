@@ -1,0 +1,7 @@
+{% extends "_base.html" %}
+{% block body %}
+<p>Hi {{ name }},</p>
+<p>Good news: <strong>{{ facility }}</strong> has been approved on {{ app_name }}.</p>
+<p>Players will be able to find and book it once your facility membership is active.</p>
+{% with url=url, label="Open your facility" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

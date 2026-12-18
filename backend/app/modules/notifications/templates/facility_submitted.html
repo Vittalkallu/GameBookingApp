@@ -1,0 +1,6 @@
+{% extends "_base.html" %}
+{% block body %}
+<p>Hello,</p>
+<p><strong>{{ facility }}</strong> ({{ city }}) was submitted for review.</p>
+{% with url=url, label="Review facility" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

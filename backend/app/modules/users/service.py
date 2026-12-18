@@ -177,3 +177,13 @@ async def delete_account(session: AsyncSession, user: User, *, password: str | N
     await audit(
         session, actor_id=user.id, action="user.deleted", entity_type="user", entity_id=user.id
     )
+
+
+async def active_owner_emails(session: AsyncSession) -> list[str]:
+    """Where to send platform-owner notifications (e.g. a facility awaiting review)."""
+    rows = await session.scalars(
+        select(User.email).where(
+            User.platform_role == PlatformRole.OWNER, User.status == UserStatus.ACTIVE
+        )
+    )
+    return list(rows.all())

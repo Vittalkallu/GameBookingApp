@@ -1,0 +1,9 @@
+Hi {{ name }},
+
+We couldn't approve {{ facility }} yet. Reason from our team:
+
+{{ reason }}
+
+Update your facility and submit it again when you're ready.
+
+Update your facility: {{ url }}

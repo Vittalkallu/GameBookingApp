@@ -1,0 +1,5 @@
+Hi {{ name }},
+
+{{ facility }} has been reinstated on {{ app_name }}.
+
+Open your facility: {{ url }}

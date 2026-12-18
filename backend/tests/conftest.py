@@ -34,6 +34,8 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 
 from app.adapters.email import MemorySender
+from app.adapters.geocoding import NoGeocoder
+from app.adapters.storage import MemoryStorage
 from app.core import clock as clock_mod
 from app.core.clock import FrozenClock, SystemClock
 from app.core.config import get_settings
@@ -41,7 +43,8 @@ from app.core.db import get_session
 from app.core.ratelimit import get_rate_limiter
 from app.core.security import encrypt_secret, hash_password
 from app.main import create_app
-from app.modules.facilities.models import Facility, FacilityMember, FacilityRole
+from app.modules.courts.models import Court, OpeningHours
+from app.modules.facilities.models import Facility, FacilityMember, FacilityRole, FacilityStatus
 from app.modules.legal.models import LegalAcceptance, LegalDocument
 from app.modules.notifications.service import dispatch_pending
 from app.modules.users.models import PlatformRole, User
@@ -118,9 +121,16 @@ def mailbox() -> MemorySender:
 
 
 @pytest.fixture
-def app(db: AsyncSession, mailbox: MemorySender):  # type: ignore[no-untyped-def]
+def storage() -> MemoryStorage:
+    return MemoryStorage()
+
+
+@pytest.fixture
+def app(db: AsyncSession, mailbox: MemorySender, storage: MemoryStorage):  # type: ignore[no-untyped-def]
     application = create_app()
     application.state.senders = {"email": mailbox}
+    application.state.storage = storage
+    application.state.geocoder = NoGeocoder()
 
     async def _session() -> AsyncIterator[AsyncSession]:
         try:
@@ -235,13 +245,42 @@ def make_user(db: AsyncSession):  # type: ignore[no-untyped-def]
 
 @pytest.fixture
 def make_facility(db: AsyncSession):  # type: ignore[no-untyped-def]
-    async def _make(name: str = "Test Courts") -> Facility:
+    async def _make(
+        name: str = "Test Courts",
+        *,
+        timezone: str = "America/New_York",
+        status: FacilityStatus = FacilityStatus.DRAFT,
+        manager: User | None = None,
+        ready: bool = False,
+    ) -> Facility:
+        """A facility; `ready=True` also fills in everything submission requires."""
         f = Facility(
             name=name,
             slug=f"{name.lower().replace(' ', '-')}-{uuid.uuid4().hex[:6]}",
-            timezone="America/New_York",
+            timezone=timezone,
+            status=status,
+            amenities=[],
         )
+        if ready:
+            f.description = "Six indoor courts with pro lighting and free parking."
+            f.phone = "+1 512 555 0100"
+            f.address_line1 = "100 Main St"
+            f.city = "Austin"
+            f.state = "TX"
+            f.postal_code = "78701"
+            f.default_hourly_rate_minor = 2000
         db.add(f)
+        await db.flush()
+        if manager is not None:
+            db.add(FacilityMember(facility_id=f.id, user_id=manager.id, role=FacilityRole.MANAGER))
+        if ready:
+            db.add(Court(facility_id=f.id, name="Court 1", sport="pickleball"))
+            for weekday in range(7):
+                db.add(
+                    OpeningHours(
+                        facility_id=f.id, weekday=weekday, open_minute=360, close_minute=1320
+                    )
+                )
         await db.commit()
         return f
 
@@ -255,6 +294,30 @@ def add_member(db: AsyncSession):  # type: ignore[no-untyped-def]
         await db.commit()
 
     return _add
+
+
+@dataclass
+class ManagedFacility:
+    id: uuid.UUID
+    manager: MadeUser
+    client: AsyncClient
+
+    def url(self, path: str = "") -> str:
+        return f"{API}/facilities/{self.id}{path}"
+
+
+@pytest.fixture
+def managed_facility(make_user, make_facility, client):  # type: ignore[no-untyped-def]
+    """A signed-in manager (with MFA) and their facility. `ready=True` makes it submittable."""
+
+    async def _make(**kwargs: object) -> ManagedFacility:
+        mgr = await make_user(mfa=True)
+        f = await make_facility(manager=mgr.user, **kwargs)
+        f_id = f.id
+        await login(client, mgr)
+        return ManagedFacility(id=f_id, manager=mgr, client=client)
+
+    return _make
 
 
 async def login(client: AsyncClient, mu: MadeUser) -> dict[str, object]:
