@@ -1,0 +1,1 @@
+Two-step verification was {{ "turned on" if enabled else "turned off" }}

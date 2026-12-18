@@ -1,0 +1,7 @@
+Hi {{ name }},
+
+Confirm your email address to finish setting up your {{ app_name }} account:
+
+{{ url }}
+
+This link expires in {{ expires_hours }} hours. If you didn't sign up, you can ignore this email.

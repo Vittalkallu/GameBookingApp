@@ -1,0 +1,5 @@
+Hi {{ name }},
+
+Two-step verification was {{ "turned on" if enabled else "turned off" }} for your {{ app_name }} account.
+
+If you didn't do this, reset your password immediately: {{ reset_url }}

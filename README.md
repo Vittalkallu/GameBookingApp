@@ -1,1 +1,121 @@
-# GameBookingApp
+# CourtBook
+
+A court booking marketplace for pickleball, badminton, tennis and more. Players find and
+book courts; facilities manage courts, schedules and pricing; the platform owner approves
+facilities and earns membership revenue.
+
+Everything is free and open source and runs on one laptop: no paid accounts, no cloud
+services, no credit card.
+
+| Layer | Tech |
+|---|---|
+| API | Python 3.13, FastAPI, Pydantic 2, SQLAlchemy 2.1 (async), Alembic |
+| Database | PostgreSQL 17 |
+| Jobs | APScheduler (in-process, behind an interface) |
+| Web app | React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, React Router 8, PWA |
+| Email (dev) | Mailpit (local inbox) |
+| Auth | Built in: Argon2id, JWT + rotating refresh tokens in HttpOnly cookies, TOTP MFA |
+| Tests | pytest, Vitest, Playwright + axe (accessibility) |
+
+## Quick start (macOS, Docker via Colima)
+
+Prerequisites: [Homebrew](https://brew.sh), Python 3.13+, Node 22.22+, `make`.
+
+```bash
+brew install colima docker docker-compose uv
+mkdir -p ~/.docker && echo '{"cliPluginsExtraDirs":["/opt/homebrew/lib/docker/cli-plugins"]}' > ~/.docker/config.json
+colima start
+
+make install      # creates .env with random secrets, installs dependencies
+make dev          # Postgres + Mailpit + migrations + API + web app
+```
+
+In a second terminal:
+
+```bash
+make seed                                                   # demo accounts
+make create-owner EMAIL=you@example.com NAME="Your Name"    # your platform-owner account
+```
+
+Open:
+
+- Web app: http://localhost:5173
+- Mail inbox (verification and reset emails land here): http://localhost:8025
+- API docs (OpenAPI): http://localhost:8000/docs
+
+Demo accounts (password `courtbook-demo-pass`): `player@example.com`, `owner@example.com`,
+`manager@example.com`, `staff@example.com`. The owner must set up two-step verification before
+admin pages unlock (use any authenticator app: Aegis, 2FAS, Google Authenticator, 1Password…).
+
+Using Docker Desktop instead of Colima works too; just skip the Colima steps.
+
+## Native setup (no Docker)
+
+See [infra/native-setup.md](infra/native-setup.md), then run everything with `NATIVE=1`,
+e.g. `NATIVE=1 make dev`.
+
+## Everyday commands
+
+Run `make help` for the full list.
+
+```bash
+make check          # lint + type check + all tests (the CI gate)
+make test-backend   # pytest against the local Postgres test database
+make test-frontend  # Vitest
+make e2e-install    # one-time: Playwright + Chromium
+make e2e            # end-to-end tests incl. WCAG 2.1 AA checks (needs `make up` or `make dev`)
+make migration m="add courts"   # new Alembic migration (autogenerate, then review it)
+make openapi        # regenerate the frontend's typed API client after API changes
+make backup         # pg_dump to backups/
+make backup-verify  # dump → restore into a scratch DB → compare row counts
+make restore FILE=backups/<file>.dump
+```
+
+Logs: structured JSON on stdout and in `logs/app.log` (rotated). Health checks:
+`/api/v1/health/live` and `/api/v1/health/ready`.
+
+## Configuration
+
+All settings come from environment variables; `.env.example` documents each one, and
+`make env` creates `.env` with generated secrets. Optional integrations are off by default:
+
+- **Google sign-in**: set `GOOGLE_OAUTH_ENABLED=true`, `GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET` (redirect URI: `http://localhost:5173/api/v1/auth/google/callback`).
+
+## Project layout
+
+```
+backend/    FastAPI app (app/core, app/modules/*, app/adapters, app/jobs), migrations, tests
+frontend/   React PWA (src/api, src/auth, src/components, src/pages)
+e2e/        Playwright end-to-end tests
+infra/      docker-compose.yml, Postgres init, native setup guide
+scripts/    dev, backup/restore, env and icon generators
+```
+
+Engineering conventions and the decisions log live in [CLAUDE.md](CLAUDE.md).
+
+## Roadmap
+
+1. ✅ Project setup, authentication, roles
+2. Facility onboarding, approval, courts, schedules, pricing
+3. Search, availability, holds, booking (payments stubbed)
+4. Payment provider interface, fake provider, memberships, booking payments, refunds,
+   webhooks; optional Stripe test-mode provider
+5. Notifications, waitlist, recurring bookings, check-in
+6. Dashboards and reports
+7. Security review, load test, deployment notes
+
+## Deploying later (short version)
+
+The app runs anywhere Python, Node and PostgreSQL run. To go live you would:
+
+- Serve the built frontend (`npm run build` → `frontend/dist`) and the API behind one HTTPS
+  reverse proxy (e.g. Caddy or nginx) on the same domain, so cookies and CSRF keep working.
+- Set `APP_ENV=prod`, a real `APP_BASE_URL`, `CORS_ORIGINS`, fresh secrets, and run uvicorn
+  with `--proxy-headers --forwarded-allow-ips=<proxy IP>`.
+- Point SMTP settings at a real mail provider; use managed or self-hosted PostgreSQL with
+  scheduled `make backup`.
+- If you run more than one API process: move the rate limiter to a shared store (Redis
+  implementation of `RateLimiter`) and run scheduled jobs in a single worker.
+
+Full deployment notes arrive in Phase 7.
