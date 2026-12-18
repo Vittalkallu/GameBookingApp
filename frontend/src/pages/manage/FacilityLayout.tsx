@@ -8,6 +8,7 @@ import { useFacilityQuery, type FacilityContext } from "./hooks";
 
 const TABS = [
   { to: "", label: "Overview", managerOnly: false, end: true },
+  { to: "bookings", label: "Bookings", managerOnly: false },
   { to: "details", label: "Details", managerOnly: true },
   { to: "photos", label: "Photos", managerOnly: true },
   { to: "courts", label: "Courts", managerOnly: false },

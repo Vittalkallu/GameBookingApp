@@ -16,6 +16,7 @@ import {
 import { WEEKDAYS } from "@/lib/catalog";
 import { formatDate, formatMoney, formatTime, moneyInput, parseMoney, todayIn } from "@/lib/format";
 
+import { CancellationPolicyCard } from "./CancellationPolicy";
 import { useCourts, useFacility, useRefreshFacility, type Court } from "./hooks";
 
 type Rule = Schemas["PriceRuleOut"];
@@ -177,6 +178,8 @@ export function PricingPage() {
       </Card>
 
       <PricePreview courts={courts.data ?? []} />
+
+      <CancellationPolicyCard />
     </div>
   );
 }

@@ -69,6 +69,12 @@ class Settings(BaseSettings):
 
     facility_invite_ttl_days: int = 7
 
+    # Booking: how long a selected slot is held during checkout, how far ahead players can
+    # book, and how many unpaid holds one player may have at once.
+    hold_minutes: int = 10
+    booking_horizon_days: int = 60
+    max_active_holds: int = 3
+
     google_oauth_enabled: bool = False
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")

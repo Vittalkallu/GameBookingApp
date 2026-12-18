@@ -17,7 +17,7 @@ from datetime import timedelta
 
 import anyio
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -66,6 +66,46 @@ async def get_facility(
     if facility is None:
         raise NotFound("Facility not found.")
     return facility
+
+
+def listed_clause() -> ColumnElement[bool]:
+    """SQL condition for facilities players can find and book.
+
+    Approved only (suspended facilities disappear, but their existing bookings are honoured).
+    Phase 4 adds "and has an active facility membership" here, in one place.
+    """
+    return Facility.status == FacilityStatus.APPROVED
+
+
+def is_listed(facility: Facility) -> bool:
+    return facility.status == FacilityStatus.APPROVED
+
+
+async def get_listed_facility(session: AsyncSession, slug: str) -> Facility:
+    facility = await session.scalar(select(Facility).where(Facility.slug == slug, listed_clause()))
+    if facility is None:
+        raise NotFound("Facility not found.")
+    return facility
+
+
+async def set_cancellation_policy(
+    session: AsyncSession, facility: Facility, tiers: list[dict[str, int]], actor_id: uuid.UUID
+) -> None:
+    """Replace the refund tiers. Existing bookings keep the policy they were made under."""
+    before = facility.cancellation_policy
+    if before == tiers:
+        return
+    facility.cancellation_policy = tiers
+    await audit(
+        session,
+        actor_id=actor_id,
+        action="policy.cancellation_changed",
+        entity_type="facility",
+        entity_id=facility.id,
+        facility_id=facility.id,
+        before={"tiers": before},
+        after={"tiers": tiers},
+    )
 
 
 async def my_facilities(
@@ -359,6 +399,23 @@ async def add_photo(
         facility_id=facility.id,
     )
     return photo
+
+
+async def cover_photos(
+    session: AsyncSession, facility_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, FacilityPhoto]:
+    """Each facility's first photo (its cover), if it has any."""
+    out: dict[uuid.UUID, FacilityPhoto] = {}
+    if not facility_ids:
+        return out
+    rows = await session.scalars(
+        select(FacilityPhoto)
+        .where(FacilityPhoto.facility_id.in_(facility_ids))
+        .order_by(FacilityPhoto.facility_id, FacilityPhoto.position, FacilityPhoto.created_at)
+    )
+    for p in rows.all():
+        out.setdefault(p.facility_id, p)
+    return out
 
 
 async def get_photo(

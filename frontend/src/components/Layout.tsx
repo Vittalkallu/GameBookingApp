@@ -42,8 +42,14 @@ export function Layout() {
             CourtBook
           </Link>
           <nav aria-label="Main" className="flex flex-wrap items-center gap-1">
+            <NavLink to="/search" className={navClass}>
+              Find a court
+            </NavLink>
             {me ? (
               <>
+                <NavLink to="/bookings" className={navClass}>
+                  My bookings
+                </NavLink>
                 {me.platform_role === "owner" && (
                   <NavLink to="/admin/facilities" className={navClass}>
                     Admin

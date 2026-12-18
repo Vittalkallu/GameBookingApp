@@ -1,0 +1,10 @@
+Hi {{ name }},
+
+Your booking {{ reference }} is cancelled.
+
+{{ facility }}, {{ court }}
+{{ when }}
+
+Refund due under the facility's cancellation policy: {{ refund }}
+
+Booking details: {{ url }}

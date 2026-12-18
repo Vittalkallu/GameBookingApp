@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from httpx import AsyncClient
@@ -15,6 +16,7 @@ from app.adapters.email import MemorySender
 from app.adapters.geocoding import FixedGeocoder, GeoPoint
 from app.adapters.storage import MemoryStorage
 from app.modules.audit.models import AuditLog
+from app.modules.bookings.models import Booking, BookingStatus
 from app.modules.courts.models import Court
 from app.modules.facilities.models import FacilityRole, FacilityStatus, GeocodeCache
 from app.modules.pricing.models import PriceRule, PriceRuleKind
@@ -380,8 +382,16 @@ async def test_cross_tenant_access_is_404(
         day_type="weekend",
     )
     db.add(rule)
+    b_player = await make_user()
+    booking = Booking(
+        reference="CB-XTENANT1", facility_id=b_id, court_id=b_court, user_id=b_player.id,
+        status=BookingStatus.CONFIRMED, starts_at=datetime(2099, 1, 1, 14, tzinfo=UTC),
+        ends_at=datetime(2099, 1, 1, 15, tzinfo=UTC), slot_minutes=60, slot_count=1,
+        price_minor=2000, currency="USD", price_lines=[], cancellation_policy=[],
+    )  # fmt: skip
+    db.add(booking)
     await db.commit()
-    b_rule = rule.id
+    b_rule, b_booking = rule.id, booking.id
     await login(client, mgr_a)
 
     zero = uuid.uuid4()
@@ -396,6 +406,8 @@ async def test_cross_tenant_access_is_404(
         ("GET", "/blocks"), ("POST", "/blocks"), ("DELETE", f"/blocks/{zero}"),
         ("GET", "/price-rules"), ("POST", "/price-rules"), ("PUT", f"/price-rules/{b_rule}"),
         ("DELETE", f"/price-rules/{b_rule}"), ("GET", f"/price-calendar?court_id={b_court}"),
+        ("GET", "/bookings"), ("POST", f"/bookings/{b_booking}/cancel"),
+        ("GET", "/cancellation-policy"), ("PUT", "/cancellation-policy"),
     ]  # fmt: skip
     for method, path in b_routes:
         r = await client.request(method, f"{API}/facilities/{b_id}{path}")
@@ -414,8 +426,10 @@ async def test_cross_tenant_access_is_404(
                              "ends_local": "2099-01-01T09:00", "reason": "Theirs"}),
         ("POST", "/price-rules", {"court_id": str(b_court), "kind": "day_type", "label": "x",
                                   "rate_minor": 1, "day_type": "weekday"}),
+        ("POST", f"/bookings/{b_booking}/cancel", {"reason": "Not yours"}),
     ]:  # fmt: skip
         r = await client.request(method, f"{a_base}{path}", json=body)
         assert r.status_code == 404, (method, path, r.text)
 
     assert await db.scalar(select(func.count()).where(Court.facility_id == a_id)) == 1
+    assert await db.scalar(select(Booking.status).where(Booking.id == b_booking)) == "confirmed"

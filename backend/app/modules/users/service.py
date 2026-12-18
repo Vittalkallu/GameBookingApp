@@ -10,6 +10,7 @@ from app.core.errors import Conflict, Forbidden
 from app.core.security import verify_password
 from app.modules.audit.service import record as audit
 from app.modules.auth.models import EmailToken, MfaRecoveryCode, OAuthIdentity, RefreshToken
+from app.modules.bookings import queries as bookings
 from app.modules.facilities.models import Facility, FacilityMember, FacilityRole
 from app.modules.legal.models import LegalAcceptance, LegalDocument, LegalKind
 from app.modules.legal.service import pending_kinds
@@ -107,6 +108,7 @@ async def export_data(session: AsyncSession, user: User) -> dict[str, Any]:
             {"kind": k.value, "version": v, "accepted_at": _iso(at)} for k, v, at in acceptances
         ],
         "facility_roles": [r.model_dump(mode="json") for r in await facility_roles(session, user)],
+        "bookings": await bookings.export_for_user(session, user.id),
     }
 
 
@@ -150,6 +152,13 @@ async def delete_account(session: AsyncSession, user: User, *, password: str | N
                 "facility before deleting your account.",
                 code="sole_facility_manager",
             )
+
+    if await bookings.upcoming_confirmed_count(session, user.id):
+        raise Conflict(
+            "You have upcoming bookings. Cancel them first, then delete your account.",
+            code="upcoming_bookings",
+        )
+    await bookings.release_user_holds(session, user.id)
 
     await enqueue_email(
         session, to=user.email, template="account_deleted", context={"name": user.full_name}

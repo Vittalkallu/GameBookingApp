@@ -1,0 +1,10 @@
+{% extends "_base.html" %}
+{% block body %}
+<p>Hi {{ name }},</p>
+<p>Sorry: <strong>{{ facility }}</strong> had to cancel your booking <strong>{{ reference }}</strong>.</p>
+<p>{{ court }}, {{ when }}</p>
+<p>Their reason:</p>
+<p><em>{{ reason }}</em></p>
+<p>You'll get a full refund of <strong>{{ refund }}</strong>.</p>
+{% with url=url, label="View booking" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

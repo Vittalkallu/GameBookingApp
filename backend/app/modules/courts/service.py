@@ -12,9 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Conflict, NotFound
-from app.core.tz import format_minute, naive_local_to_utc, to_local, wall_time_exists
+from app.core.tz import (
+    format_minute,
+    local_to_utc,
+    naive_local_to_utc,
+    to_local,
+    wall_time_exists,
+)
 from app.core.validators import parse_hhmm
 from app.modules.audit.service import record as audit
+from app.modules.bookings import queries as bookings
 from app.modules.courts.models import Closure, Court, MaintenanceBlock, OpeningHours
 from app.modules.courts.schedule import Block, ClosureSpan, Interval, validate_intervals
 from app.modules.courts.schemas import (
@@ -72,6 +79,12 @@ async def get_court(
     return court
 
 
+async def find_court(session: AsyncSession, court_id: uuid.UUID) -> Court | None:
+    """A live court by id, whatever its facility (callers check the facility themselves)."""
+    court = await session.get(Court, court_id)
+    return None if court is None or court.archived_at is not None else court
+
+
 async def active_sports(session: AsyncSession, facility_id: uuid.UUID) -> list[str]:
     rows = await session.scalars(
         select(Court.sport)
@@ -80,6 +93,24 @@ async def active_sports(session: AsyncSession, facility_id: uuid.UUID) -> list[s
         .order_by(Court.sport)
     )
     return list(rows.all())
+
+
+async def sports_by_facility(
+    session: AsyncSession, facility_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[str]]:
+    """Sports offered (active, live courts) for each facility."""
+    out: dict[uuid.UUID, list[str]] = defaultdict(list)
+    if not facility_ids:
+        return out
+    rows = await session.execute(
+        select(Court.facility_id, Court.sport)
+        .where(Court.facility_id.in_(facility_ids), Court.is_active, Court.archived_at.is_(None))
+        .distinct()
+        .order_by(Court.facility_id, Court.sport)
+    )
+    for fid, sport in rows.all():
+        out[fid].append(sport)
+    return out
 
 
 async def court_counts(
@@ -175,6 +206,9 @@ async def update_court(
 
 
 async def archive_court(session: AsyncSession, court: Court, actor_id: uuid.UUID) -> None:
+    await bookings.ensure_no_bookings(
+        session, court.facility_id, start=utcnow(), court_id=court.id, action="archive this court"
+    )
     court.archived_at = utcnow()
     court.is_active = False
     await audit(
@@ -301,6 +335,13 @@ async def add_closure(
 ) -> Closure:
     if data.end_date < local_today(facility):
         raise BadRequest("That closure is entirely in the past.", code="closure_in_past")
+    await bookings.ensure_no_bookings(
+        session,
+        facility.id,
+        start=max(local_to_utc(data.start_date, 0, facility.timezone), utcnow()),
+        end=local_to_utc(data.end_date, 1440, facility.timezone),
+        action="close on those dates",
+    )
     closure = Closure(facility_id=facility.id, **data.model_dump())
     session.add(closure)
     await session.flush()
@@ -392,6 +433,14 @@ async def add_block(
         raise BadRequest("That block is entirely in the past.", code="block_in_past")
     if ends - starts > timedelta(days=31):  # pragma: no cover - schema already checks
         raise BadRequest("A maintenance block can be at most 31 days.")
+    await bookings.ensure_no_bookings(
+        session,
+        facility.id,
+        start=starts,
+        end=ends,
+        court_id=data.court_id,
+        action="block that time",
+    )
     block = MaintenanceBlock(
         facility_id=facility.id,
         court_id=data.court_id,
