@@ -1,7 +1,8 @@
 """Idempotent demo data for local development: `make seed`.
 
 Refuses to run unless APP_ENV=dev. Creates demo users and three facilities in Austin, TX
-(approved, pending review, draft) with courts, hours and pricing. Later phases add bookings.
+(approved, pending review, draft) with courts, hours and pricing, and gives the demo player two
+upcoming bookings at the approved one (priced by the real pricing engine).
 All demo accounts share DEMO_PASSWORD (default below). Demo emails use example.com
 (reserved for documentation); in dev, Mailpit catches anything sent to them.
 """
@@ -12,7 +13,8 @@ import asyncio
 import os
 import sys
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,10 +23,14 @@ from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.db import dispose_engine, get_sessionmaker
 from app.core.security import hash_password
+from app.core.tz import local_to_utc, to_local
+from app.modules.bookings.models import Booking, BookingStatus
+from app.modules.bookings.service import new_reference
 from app.modules.courts.models import Court, OpeningHours
 from app.modules.facilities.models import Facility, FacilityMember, FacilityRole, FacilityStatus
 from app.modules.legal.models import LegalAcceptance, LegalDocument
 from app.modules.pricing.models import DayType, PriceRule, PriceRuleKind
+from app.modules.pricing.service import quote_with, rule_specs
 from app.modules.users.models import PlatformRole, PlayerProfile, SkillLevel, User
 
 DEFAULT_DEMO_PASSWORD = "courtbook-demo-pass"  # noqa: S105  (dev-only demo credential)
@@ -80,6 +86,9 @@ class DemoFacility:
     amenities: list[str]
     rules: list[dict[str, object]] = field(default_factory=list)
     staff: bool = False
+    cancellation_policy: list[dict[str, int]] = field(
+        default_factory=lambda: [{"min_hours_before": 24, "refund_percent": 100}]
+    )
 
 
 DEMO_FACILITIES = [
@@ -112,6 +121,10 @@ DEMO_FACILITIES = [
              "on_date": date(2027, 1, 1)},
         ],
         staff=True,
+        cancellation_policy=[
+            {"min_hours_before": 24, "refund_percent": 100},
+            {"min_hours_before": 4, "refund_percent": 50},
+        ],
     ),
     DemoFacility(
         slug="eastside-badminton-academy",
@@ -166,6 +179,7 @@ async def _ensure_facility(
         longitude=demo.coords[1] if complete else None,
         amenities=demo.amenities,
         default_hourly_rate_minor=demo.default_rate or None,
+        cancellation_policy=demo.cancellation_policy,
         created_by=manager.id,
         submitted_at=utcnow() if complete else None,
         reviewed_at=utcnow() if demo.status == FacilityStatus.APPROVED else None,
@@ -202,6 +216,56 @@ async def _ensure_facility(
     return True
 
 
+async def _ensure_bookings(session: AsyncSession, player: User) -> bool:
+    """Two upcoming confirmed bookings for the demo player at Riverside (skipped if any exist)."""
+    if await session.scalar(select(Booking.id).where(Booking.user_id == player.id).limit(1)):
+        return False
+    facility = await session.scalar(
+        select(Facility).where(Facility.slug == "riverside-pickleball-club")
+    )
+    if facility is None:  # pragma: no cover - created by _ensure_facility
+        return False
+    courts = (
+        await session.scalars(
+            select(Court).where(Court.facility_id == facility.id).order_by(Court.sort_order)
+        )
+    ).all()
+    specs = await rule_specs(session, facility.id)
+    today = to_local(utcnow(), facility.timezone).date()
+    plans = [
+        (courts[0], today + timedelta(days=1), 18 * 60, 2),
+        (courts[4], today + timedelta(days=3), 9 * 60, 1),
+    ]
+    for court, day, minute, count in plans:
+        start = local_to_utc(day, minute, facility.timezone)
+        lines: list[dict[str, Any]] = []
+        for i in range(count):
+            slot_start = start + timedelta(minutes=60 * i)
+            q = quote_with(
+                facility=facility, court=court, specs=specs, start=slot_start, minutes=60
+            )
+            if q is None:  # pragma: no cover - demo facility is fully priced
+                return False
+            lines.append({
+                "start": slot_start.isoformat(),
+                "end": (slot_start + timedelta(minutes=60)).isoformat(),
+                "rate_minor": q.rate.rate_minor, "tier": q.rate.tier_name.value,
+                "label": q.rate.label, "price_minor": q.price_minor,
+            })  # fmt: skip
+        session.add(
+            Booking(
+                reference=new_reference(), facility_id=facility.id, court_id=court.id,
+                user_id=player.id, status=BookingStatus.CONFIRMED, starts_at=start,
+                ends_at=start + timedelta(minutes=60 * count), slot_minutes=60,
+                slot_count=count, price_minor=sum(x["price_minor"] for x in lines),
+                currency=facility.currency, price_lines=lines,
+                cancellation_policy=list(facility.cancellation_policy),
+                hold_expires_at=utcnow(), confirmed_at=utcnow(),
+            )
+        )  # fmt: skip
+    return True
+
+
 async def seed() -> list[str]:
     password = os.environ.get("DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
     created: list[str] = []
@@ -223,6 +287,10 @@ async def seed() -> list[str]:
         for demo in DEMO_FACILITIES:
             if await _ensure_facility(session, demo, manager, staff):
                 created.append(demo.name)
+        await session.flush()
+        player = await session.scalar(select(User).where(User.email == "player@example.com"))
+        if player is not None and await _ensure_bookings(session, player):
+            created.append("demo bookings")
         await session.commit()
     await dispose_engine()
     return created

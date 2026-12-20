@@ -150,6 +150,20 @@ test("manager onboards a facility and the owner approves it", async ({ page, bro
   expect(mail.Text).toContain(facilityName);
   await page.reload();
   await expect(page.getByText("Your facility is approved")).toBeVisible();
+
+  // --- Manager sets refund tiers and sees the (empty) bookings day view.
+  const sections = page.getByRole("navigation", { name: "Facility sections" });
+  await sections.getByRole("link", { name: "Pricing" }).click();
+  await page.getByRole("button", { name: "Add tier" }).click();
+  await page.getByLabel("Tier 2: at least (hours before)").fill("4");
+  await page.getByLabel("Tier 2: refund (%)").fill("50");
+  await expect(page.getByText("4 hours to 24 hours before: 50% refund")).toBeVisible();
+  await page.getByRole("button", { name: "Save policy" }).click();
+  await expect(page.getByText("Cancellation policy saved.")).toBeVisible();
+  await expectAccessible(page);
+  await sections.getByRole("link", { name: "Bookings" }).click();
+  await expect(page.getByText("No bookings this day")).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("staff accept an invite and get a read-only view", async ({ page, browser }) => {

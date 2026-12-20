@@ -58,6 +58,8 @@ test("unverified accounts are told to confirm their email", async ({ page }) => 
 });
 
 test("two-step verification: enrol, then sign in with a code", async ({ page }) => {
+  // Waits up to ~30 s for the next TOTP window, so it needs more than the default timeout.
+  test.slow();
   const email = uniqueEmail("mfa");
   await page.goto("/signup");
   await page.getByLabel("Full name").fill("Max Factor");

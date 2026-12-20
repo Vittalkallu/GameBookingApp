@@ -3169,6 +3169,901 @@
         }
       }
     },
+    "/public/facilities": {
+      "get": {
+        "tags": [
+          "search & availability"
+        ],
+        "summary": "Search Facilities",
+        "description": "Find bookable facilities by sport, place (name/city/ZIP text, or a point and radius),\nand, with a `date`, by open slots in a time window under a price.",
+        "operationId": "search_facilities_api_v1_public_facilities_get",
+        "parameters": [
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pickleball",
+                    "badminton",
+                    "tennis",
+                    "squash",
+                    "table_tennis",
+                    "padel"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sport"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lng"
+            }
+          },
+          {
+            "name": "radius_miles",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "exclusiveMinimum": 0,
+              "default": 25,
+              "title": "Radius Miles"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Name, city or ZIP",
+              "title": "Q"
+            },
+            "description": "Name, city or ZIP"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "time_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Facility-local \"HH:MM\"",
+              "title": "Time From"
+            },
+            "description": "Facility-local \"HH:MM\""
+          },
+          {
+            "name": "time_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Facility-local \"HH:MM\", exclusive",
+              "title": "Time To"
+            },
+            "description": "Facility-local \"HH:MM\", exclusive"
+          },
+          {
+            "name": "max_price_minor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Per slot",
+              "title": "Max Price Minor"
+            },
+            "description": "Per slot"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/facilities/{slug}": {
+      "get": {
+        "tags": [
+          "search & availability"
+        ],
+        "summary": "Public Facility",
+        "operationId": "public_facility_api_v1_public_facilities__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFacilityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/facilities/{slug}/availability": {
+      "get": {
+        "tags": [
+          "search & availability"
+        ],
+        "summary": "Availability",
+        "description": "Every court's slots for one facility-local day (default today): open, held, booked,\nblocked or past, with server-calculated prices.",
+        "operationId": "availability_api_v1_public_facilities__slug__availability_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pickleball",
+                    "badminton",
+                    "tennis",
+                    "squash",
+                    "table_tennis",
+                    "padel"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sport"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/holds": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Create Hold",
+        "description": "Hold 1-3 back-to-back slots for `HOLD_MINUTES` while you check out. The server prices\nthe booking; the price is fixed from this moment.",
+        "operationId": "create_hold_api_v1_bookings_holds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "My Bookings",
+        "description": "Your bookings. `upcoming`: confirmed and in progress; `history`: past and cancelled.",
+        "operationId": "my_bookings_api_v1_bookings_get",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "upcoming",
+                "history"
+              ],
+              "type": "string",
+              "default": "upcoming",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{booking_id}": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Get Booking",
+        "operationId": "get_booking_api_v1_bookings__booking_id__get",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{booking_id}/confirm": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Confirm Booking",
+        "description": "Confirm a held booking. Payments are simulated until Phase 4: this stands in for a\nsuccessful payment.",
+        "operationId": "confirm_booking_api_v1_bookings__booking_id__confirm_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{booking_id}/release": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Release Hold",
+        "description": "Let go of a held slot so others can book it.",
+        "operationId": "release_hold_api_v1_bookings__booking_id__release_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{booking_id}/cancel": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Cancel Booking",
+        "description": "Cancel an upcoming booking. The refund follows the policy you accepted when booking.",
+        "operationId": "cancel_booking_api_v1_bookings__booking_id__cancel_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{booking_id}/calendar.ics": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Booking Calendar",
+        "description": "Download a calendar invite (.ics) for a confirmed booking.",
+        "operationId": "booking_calendar_api_v1_bookings__booking_id__calendar_ics_get",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/facilities/{facility_id}/bookings": {
+      "get": {
+        "tags": [
+          "facility bookings"
+        ],
+        "summary": "Facility Bookings",
+        "description": "One facility-local day: every court's slots and the bookings on them (default today).\nStaff see players' names but not prices.",
+        "operationId": "facility_bookings_api_v1_facilities__facility_id__bookings_get",
+        "parameters": [
+          {
+            "name": "facility_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Facility Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilityScheduleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/facilities/{facility_id}/bookings/{booking_id}/cancel": {
+      "post": {
+        "tags": [
+          "facility bookings"
+        ],
+        "summary": "Facility Cancel Booking",
+        "description": "Cancel a player's booking (refunded in full; the player is emailed the reason).\nReturns the refreshed schedule for the booking's day.",
+        "operationId": "facility_cancel_booking_api_v1_facilities__facility_id__bookings__booking_id__cancel_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "facility_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Facility Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilityScheduleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/facilities/{facility_id}/cancellation-policy": {
+      "get": {
+        "tags": [
+          "facility bookings"
+        ],
+        "summary": "Get Policy",
+        "operationId": "get_policy_api_v1_facilities__facility_id__cancellation_policy_get",
+        "parameters": [
+          {
+            "name": "facility_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Facility Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationPolicy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "facility bookings"
+        ],
+        "summary": "Put Policy",
+        "description": "Set refund tiers for player cancellations. Existing bookings keep their old terms.",
+        "operationId": "put_policy_api_v1_facilities__facility_id__cancellation_policy_put",
+        "parameters": [
+          {
+            "name": "facility_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Facility Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationPolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationPolicy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/{key}": {
       "get": {
         "tags": [
@@ -3801,6 +4696,66 @@
         ],
         "title": "AdminUserPage"
       },
+      "AvailabilityOut": {
+        "properties": {
+          "facility_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Facility Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "hold_minutes": {
+            "type": "integer",
+            "title": "Hold Minutes"
+          },
+          "max_slots_per_booking": {
+            "type": "integer",
+            "title": "Max Slots Per Booking"
+          },
+          "courts": {
+            "items": {
+              "$ref": "#/components/schemas/CourtAvailabilityOut"
+            },
+            "type": "array",
+            "title": "Courts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "facility_id",
+          "date",
+          "timezone",
+          "currency",
+          "closed_reason",
+          "hold_minutes",
+          "max_slots_per_booking",
+          "courts"
+        ],
+        "title": "AvailabilityOut"
+      },
       "BlockIn": {
         "properties": {
           "court_id": {
@@ -3917,6 +4872,343 @@
         ],
         "title": "Body_upload_photo_api_v1_facilities__facility_id__photos_post"
       },
+      "BookingCourtOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sport": {
+            "type": "string",
+            "title": "Sport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sport"
+        ],
+        "title": "BookingCourtOut"
+      },
+      "BookingFacilityOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "timezone",
+          "address",
+          "phone"
+        ],
+        "title": "BookingFacilityOut"
+      },
+      "BookingOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "facility": {
+            "$ref": "#/components/schemas/BookingFacilityOut"
+          },
+          "court": {
+            "$ref": "#/components/schemas/BookingCourtOut"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "starts_local": {
+            "type": "string",
+            "title": "Starts Local"
+          },
+          "ends_local": {
+            "type": "string",
+            "title": "Ends Local"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "title": "Slot Minutes"
+          },
+          "slot_count": {
+            "type": "integer",
+            "title": "Slot Count"
+          },
+          "price_minor": {
+            "type": "integer",
+            "title": "Price Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "price_lines": {
+            "items": {
+              "$ref": "#/components/schemas/PriceLineOut"
+            },
+            "type": "array",
+            "title": "Price Lines"
+          },
+          "cancellation_policy": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyTier"
+            },
+            "type": "array",
+            "title": "Cancellation Policy"
+          },
+          "hold_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Expires At"
+          },
+          "server_now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Now"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "cancelled_by_facility": {
+            "type": "boolean",
+            "title": "Cancelled By Facility"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "refund_due_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Due Minor"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "refund_if_cancelled_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund If Cancelled Minor"
+          },
+          "refund_if_cancelled_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund If Cancelled Percent"
+          },
+          "waiver_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiver Version"
+          },
+          "waiver_accepted": {
+            "type": "boolean",
+            "title": "Waiver Accepted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "facility",
+          "court",
+          "starts_at",
+          "ends_at",
+          "starts_local",
+          "ends_local",
+          "slot_minutes",
+          "slot_count",
+          "price_minor",
+          "currency",
+          "price_lines",
+          "cancellation_policy",
+          "hold_expires_at",
+          "server_now",
+          "confirmed_at",
+          "cancelled_at",
+          "cancelled_by_facility",
+          "cancel_reason",
+          "refund_due_minor",
+          "can_cancel",
+          "refund_if_cancelled_minor",
+          "refund_if_cancelled_percent",
+          "waiver_version",
+          "waiver_accepted"
+        ],
+        "title": "BookingOut"
+      },
+      "BookingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BookingOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "BookingPage"
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "held",
+          "confirmed",
+          "cancelled",
+          "expired",
+          "released"
+        ],
+        "title": "BookingStatus"
+      },
+      "CancellationPolicy": {
+        "properties": {
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyTier"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Tiers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tiers"
+        ],
+        "title": "CancellationPolicy",
+        "description": "Refund tiers for player cancellations, longest notice first. Empty = no refunds.\nCancellations by the facility are always refunded in full."
+      },
       "ChangePasswordIn": {
         "properties": {
           "current_password": {
@@ -3998,6 +5290,63 @@
           "reason"
         ],
         "title": "ClosureOut"
+      },
+      "ConfirmIn": {
+        "properties": {
+          "accept_cancellation_policy": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accept Cancellation Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accept_cancellation_policy"
+        ],
+        "title": "ConfirmIn"
+      },
+      "CourtAvailabilityOut": {
+        "properties": {
+          "court_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Court Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sport": {
+            "type": "string",
+            "title": "Sport"
+          },
+          "indoor": {
+            "type": "boolean",
+            "title": "Indoor"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "title": "Slot Minutes"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SlotOut"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "court_id",
+          "name",
+          "sport",
+          "indoor",
+          "slot_minutes",
+          "slots"
+        ],
+        "title": "CourtAvailabilityOut"
       },
       "CourtIn": {
         "properties": {
@@ -4337,6 +5686,22 @@
         ],
         "title": "EmailIn"
       },
+      "FacilityCancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "FacilityCancelIn"
+      },
       "FacilityCreateIn": {
         "properties": {
           "name": {
@@ -4661,6 +6026,58 @@
         ],
         "title": "FacilityRoleOut"
       },
+      "FacilityScheduleOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "courts": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleCourtOut"
+            },
+            "type": "array",
+            "title": "Courts"
+          },
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleBookingOut"
+            },
+            "type": "array",
+            "title": "Bookings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "timezone",
+          "currency",
+          "closed_reason",
+          "courts",
+          "bookings"
+        ],
+        "title": "FacilityScheduleOut"
+      },
       "FacilityStatus": {
         "type": "string",
         "enum": [
@@ -4952,6 +6369,35 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HoldIn": {
+        "properties": {
+          "court_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Court Id"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "slot_count": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Slot Count",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "court_id",
+          "start"
+        ],
+        "title": "HoldIn",
+        "description": "Hold 1-3 back-to-back slots on one court while you check out."
       },
       "HoursDay": {
         "properties": {
@@ -5438,6 +6884,35 @@
         ],
         "title": "MfaSetupOut"
       },
+      "NextSlotOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "start_local": {
+            "type": "string",
+            "title": "Start Local"
+          },
+          "price_minor": {
+            "type": "integer",
+            "title": "Price Minor"
+          },
+          "courts_open": {
+            "type": "integer",
+            "title": "Courts Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "start_local",
+          "price_minor",
+          "courts_open"
+        ],
+        "title": "NextSlotOut"
+      },
       "PhotoOut": {
         "properties": {
           "id": {
@@ -5498,6 +6973,29 @@
           "owner"
         ],
         "title": "PlatformRole"
+      },
+      "PolicyTier": {
+        "properties": {
+          "min_hours_before": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Min Hours Before"
+          },
+          "refund_percent": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Refund Percent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_hours_before",
+          "refund_percent"
+        ],
+        "title": "PolicyTier"
       },
       "PriceCalendarOut": {
         "properties": {
@@ -5579,6 +7077,39 @@
           "slots"
         ],
         "title": "PriceDayOut"
+      },
+      "PriceLineOut": {
+        "properties": {
+          "start_local": {
+            "type": "string",
+            "title": "Start Local"
+          },
+          "end_local": {
+            "type": "string",
+            "title": "End Local"
+          },
+          "rate_minor": {
+            "type": "integer",
+            "title": "Rate Minor"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "price_minor": {
+            "type": "integer",
+            "title": "Price Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_local",
+          "end_local",
+          "rate_minor",
+          "label",
+          "price_minor"
+        ],
+        "title": "PriceLineOut"
       },
       "PriceRuleIn": {
         "properties": {
@@ -6022,6 +7553,305 @@
         ],
         "title": "ProvidersOut"
       },
+      "PublicClosureOut": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date",
+          "reason"
+        ],
+        "title": "PublicClosureOut"
+      },
+      "PublicCourtOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sport": {
+            "type": "string",
+            "title": "Sport"
+          },
+          "indoor": {
+            "type": "boolean",
+            "title": "Indoor"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "title": "Slot Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sport",
+          "indoor",
+          "surface",
+          "slot_minutes"
+        ],
+        "title": "PublicCourtOut"
+      },
+      "PublicFacilityOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "amenities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Amenities"
+          },
+          "sports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sports"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoOut"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "courts": {
+            "items": {
+              "$ref": "#/components/schemas/PublicCourtOut"
+            },
+            "type": "array",
+            "title": "Courts"
+          },
+          "hours": {
+            "$ref": "#/components/schemas/WeeklyHoursOut"
+          },
+          "closures": {
+            "items": {
+              "$ref": "#/components/schemas/PublicClosureOut"
+            },
+            "type": "array",
+            "title": "Closures"
+          },
+          "cancellation_policy": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyTier"
+            },
+            "type": "array",
+            "title": "Cancellation Policy"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "last_bookable_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Bookable Date"
+          },
+          "hold_minutes": {
+            "type": "integer",
+            "title": "Hold Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "phone",
+          "contact_email",
+          "website",
+          "address_line1",
+          "address_line2",
+          "city",
+          "state",
+          "postal_code",
+          "latitude",
+          "longitude",
+          "amenities",
+          "sports",
+          "photos",
+          "timezone",
+          "currency",
+          "courts",
+          "hours",
+          "closures",
+          "cancellation_policy",
+          "today",
+          "last_bookable_date",
+          "hold_minutes"
+        ],
+        "title": "PublicFacilityOut"
+      },
       "ReadinessIssue": {
         "properties": {
           "code": {
@@ -6095,6 +7925,405 @@
         ],
         "title": "ResetPasswordIn"
       },
+      "ScheduleBookingOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "court_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Court Id"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "start_local": {
+            "type": "string",
+            "title": "Start Local"
+          },
+          "end_local": {
+            "type": "string",
+            "title": "End Local"
+          },
+          "player_name": {
+            "type": "string",
+            "title": "Player Name"
+          },
+          "price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Minor"
+          },
+          "hold_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Expires At"
+          },
+          "cancelled_by_facility": {
+            "type": "boolean",
+            "title": "Cancelled By Facility"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "refund_due_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Due Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "court_id",
+          "starts_at",
+          "ends_at",
+          "start_local",
+          "end_local",
+          "player_name",
+          "price_minor",
+          "hold_expires_at",
+          "cancelled_by_facility",
+          "cancel_reason",
+          "refund_due_minor"
+        ],
+        "title": "ScheduleBookingOut"
+      },
+      "ScheduleCourtOut": {
+        "properties": {
+          "court_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Court Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sport": {
+            "type": "string",
+            "title": "Sport"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleSlotOut"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "court_id",
+          "name",
+          "sport",
+          "slots"
+        ],
+        "title": "ScheduleCourtOut"
+      },
+      "ScheduleSlotOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "start_local": {
+            "type": "string",
+            "title": "Start Local"
+          },
+          "end_local": {
+            "type": "string",
+            "title": "End Local"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SlotStatus"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "start_local",
+          "end_local",
+          "status",
+          "booking_id"
+        ],
+        "title": "ScheduleSlotOut"
+      },
+      "SearchAvailabilityOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "open_slots": {
+            "type": "integer",
+            "title": "Open Slots"
+          },
+          "from_price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Price Minor"
+          },
+          "next_slots": {
+            "items": {
+              "$ref": "#/components/schemas/NextSlotOut"
+            },
+            "type": "array",
+            "title": "Next Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "open_slots",
+          "from_price_minor",
+          "next_slots"
+        ],
+        "title": "SearchAvailabilityOut"
+      },
+      "SearchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchResultOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "SearchPage"
+      },
+      "SearchResultOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "distance_miles": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Miles"
+          },
+          "sports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sports"
+          },
+          "amenities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Amenities"
+          },
+          "cover_photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Photo Url"
+          },
+          "cover_photo_caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Photo Caption"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchAvailabilityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "city",
+          "state",
+          "latitude",
+          "longitude",
+          "distance_miles",
+          "sports",
+          "amenities",
+          "cover_photo_url",
+          "cover_photo_caption",
+          "currency",
+          "availability"
+        ],
+        "title": "SearchResultOut"
+      },
       "SignupIn": {
         "properties": {
           "email": {
@@ -6151,6 +8380,68 @@
           "pro"
         ],
         "title": "SkillLevel"
+      },
+      "SlotOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "start_local": {
+            "type": "string",
+            "title": "Start Local"
+          },
+          "end_local": {
+            "type": "string",
+            "title": "End Local"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SlotStatus"
+          },
+          "price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Minor"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "start_local",
+          "end_local",
+          "status",
+          "price_minor"
+        ],
+        "title": "SlotOut"
+      },
+      "SlotStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "held",
+          "booked",
+          "blocked",
+          "past"
+        ],
+        "title": "SlotStatus"
       },
       "SuspendIn": {
         "properties": {

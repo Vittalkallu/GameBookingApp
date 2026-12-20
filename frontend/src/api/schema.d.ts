@@ -1059,6 +1059,267 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/facilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Facilities
+         * @description Find bookable facilities by sport, place (name/city/ZIP text, or a point and radius),
+         *     and, with a `date`, by open slots in a time window under a price.
+         */
+        get: operations["search_facilities_api_v1_public_facilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/facilities/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Facility */
+        get: operations["public_facility_api_v1_public_facilities__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/facilities/{slug}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Availability
+         * @description Every court's slots for one facility-local day (default today): open, held, booked,
+         *     blocked or past, with server-calculated prices.
+         */
+        get: operations["availability_api_v1_public_facilities__slug__availability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Hold
+         * @description Hold 1-3 back-to-back slots for `HOLD_MINUTES` while you check out. The server prices
+         *     the booking; the price is fixed from this moment.
+         */
+        post: operations["create_hold_api_v1_bookings_holds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Bookings
+         * @description Your bookings. `upcoming`: confirmed and in progress; `history`: past and cancelled.
+         */
+        get: operations["my_bookings_api_v1_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Booking */
+        get: operations["get_booking_api_v1_bookings__booking_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Booking
+         * @description Confirm a held booking. Payments are simulated until Phase 4: this stands in for a
+         *     successful payment.
+         */
+        post: operations["confirm_booking_api_v1_bookings__booking_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release Hold
+         * @description Let go of a held slot so others can book it.
+         */
+        post: operations["release_hold_api_v1_bookings__booking_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Booking
+         * @description Cancel an upcoming booking. The refund follows the policy you accepted when booking.
+         */
+        post: operations["cancel_booking_api_v1_bookings__booking_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{booking_id}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Booking Calendar
+         * @description Download a calendar invite (.ics) for a confirmed booking.
+         */
+        get: operations["booking_calendar_api_v1_bookings__booking_id__calendar_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facilities/{facility_id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Facility Bookings
+         * @description One facility-local day: every court's slots and the bookings on them (default today).
+         *     Staff see players' names but not prices.
+         */
+        get: operations["facility_bookings_api_v1_facilities__facility_id__bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facilities/{facility_id}/bookings/{booking_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Facility Cancel Booking
+         * @description Cancel a player's booking (refunded in full; the player is emailed the reason).
+         *     Returns the refreshed schedule for the booking's day.
+         */
+        post: operations["facility_cancel_booking_api_v1_facilities__facility_id__bookings__booking_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facilities/{facility_id}/cancellation-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Policy */
+        get: operations["get_policy_api_v1_facilities__facility_id__cancellation_policy_get"];
+        /**
+         * Put Policy
+         * @description Set refund tiers for player cancellations. Existing bookings keep their old terms.
+         */
+        put: operations["put_policy_api_v1_facilities__facility_id__cancellation_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/{key}": {
         parameters: {
             query?: never;
@@ -1283,6 +1544,31 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** AvailabilityOut */
+        AvailabilityOut: {
+            /**
+             * Facility Id
+             * Format: uuid
+             */
+            facility_id: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Timezone */
+            timezone: string;
+            /** Currency */
+            currency: string;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Hold Minutes */
+            hold_minutes: number;
+            /** Max Slots Per Booking */
+            max_slots_per_booking: number;
+            /** Courts */
+            courts: components["schemas"]["CourtAvailabilityOut"][];
+        };
         /**
          * BlockIn
          * @description Times are facility-local wall-clock times without an offset, e.g. 2027-03-01T08:00.
@@ -1342,6 +1628,123 @@ export interface components {
              */
             caption: string;
         };
+        /** BookingCourtOut */
+        BookingCourtOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sport */
+            sport: string;
+        };
+        /** BookingFacilityOut */
+        BookingFacilityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Timezone */
+            timezone: string;
+            /** Address */
+            address: string | null;
+            /** Phone */
+            phone: string | null;
+        };
+        /** BookingOut */
+        BookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            facility: components["schemas"]["BookingFacilityOut"];
+            court: components["schemas"]["BookingCourtOut"];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Starts Local */
+            starts_local: string;
+            /** Ends Local */
+            ends_local: string;
+            /** Slot Minutes */
+            slot_minutes: number;
+            /** Slot Count */
+            slot_count: number;
+            /** Price Minor */
+            price_minor: number;
+            /** Currency */
+            currency: string;
+            /** Price Lines */
+            price_lines: components["schemas"]["PriceLineOut"][];
+            /** Cancellation Policy */
+            cancellation_policy: components["schemas"]["PolicyTier"][];
+            /** Hold Expires At */
+            hold_expires_at: string | null;
+            /**
+             * Server Now
+             * Format: date-time
+             */
+            server_now: string;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancelled By Facility */
+            cancelled_by_facility: boolean;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Refund Due Minor */
+            refund_due_minor: number | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Refund If Cancelled Minor */
+            refund_if_cancelled_minor: number | null;
+            /** Refund If Cancelled Percent */
+            refund_if_cancelled_percent: number | null;
+            /** Waiver Version */
+            waiver_version: string | null;
+            /** Waiver Accepted */
+            waiver_accepted: boolean;
+        };
+        /** BookingPage */
+        BookingPage: {
+            /** Items */
+            items: components["schemas"]["BookingOut"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * BookingStatus
+         * @enum {string}
+         */
+        BookingStatus: "held" | "confirmed" | "cancelled" | "expired" | "released";
+        /**
+         * CancellationPolicy
+         * @description Refund tiers for player cancellations, longest notice first. Empty = no refunds.
+         *     Cancellations by the facility are always refunded in full.
+         */
+        CancellationPolicy: {
+            /** Tiers */
+            tiers: components["schemas"]["PolicyTier"][];
+        };
         /** ChangePasswordIn */
         ChangePasswordIn: {
             /** Current Password */
@@ -1383,6 +1786,32 @@ export interface components {
             end_date: string;
             /** Reason */
             reason: string;
+        };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /**
+             * Accept Cancellation Policy
+             * @constant
+             */
+            accept_cancellation_policy: true;
+        };
+        /** CourtAvailabilityOut */
+        CourtAvailabilityOut: {
+            /**
+             * Court Id
+             * Format: uuid
+             */
+            court_id: string;
+            /** Name */
+            name: string;
+            /** Sport */
+            sport: string;
+            /** Indoor */
+            indoor: boolean;
+            /** Slot Minutes */
+            slot_minutes: number;
+            /** Slots */
+            slots: components["schemas"]["SlotOut"][];
         };
         /** CourtIn */
         CourtIn: {
@@ -1490,6 +1919,11 @@ export interface components {
              */
             email: string;
         };
+        /** FacilityCancelIn */
+        FacilityCancelIn: {
+            /** Reason */
+            reason: string;
+        };
         /** FacilityCreateIn */
         FacilityCreateIn: {
             /** Name */
@@ -1578,6 +2012,24 @@ export interface components {
             facility_name: string;
             role: components["schemas"]["FacilityRole"];
         };
+        /** FacilityScheduleOut */
+        FacilityScheduleOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Timezone */
+            timezone: string;
+            /** Currency */
+            currency: string;
+            /** Closed Reason */
+            closed_reason: string | null;
+            /** Courts */
+            courts: components["schemas"]["ScheduleCourtOut"][];
+            /** Bookings */
+            bookings: components["schemas"]["ScheduleBookingOut"][];
+        };
         /**
          * FacilityStatus
          * @enum {string}
@@ -1643,6 +2095,27 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HoldIn
+         * @description Hold 1-3 back-to-back slots on one court while you check out.
+         */
+        HoldIn: {
+            /**
+             * Court Id
+             * Format: uuid
+             */
+            court_id: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * Slot Count
+             * @default 1
+             */
+            slot_count: number;
         };
         /** HoursDay */
         HoursDay: {
@@ -1826,6 +2299,20 @@ export interface components {
             /** Qr Svg */
             qr_svg: string;
         };
+        /** NextSlotOut */
+        NextSlotOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Start Local */
+            start_local: string;
+            /** Price Minor */
+            price_minor: number;
+            /** Courts Open */
+            courts_open: number;
+        };
         /** PhotoOut */
         PhotoOut: {
             /**
@@ -1854,6 +2341,13 @@ export interface components {
          * @enum {string}
          */
         PlatformRole: "owner";
+        /** PolicyTier */
+        PolicyTier: {
+            /** Min Hours Before */
+            min_hours_before: number;
+            /** Refund Percent */
+            refund_percent: number;
+        };
         /** PriceCalendarOut */
         PriceCalendarOut: {
             /**
@@ -1885,6 +2379,19 @@ export interface components {
             closed_reason: string | null;
             /** Slots */
             slots: components["schemas"]["PriceSlotOut"][];
+        };
+        /** PriceLineOut */
+        PriceLineOut: {
+            /** Start Local */
+            start_local: string;
+            /** End Local */
+            end_local: string;
+            /** Rate Minor */
+            rate_minor: number;
+            /** Label */
+            label: string;
+            /** Price Minor */
+            price_minor: number;
         };
         /**
          * PriceRuleIn
@@ -2006,6 +2513,102 @@ export interface components {
             /** Google */
             google: boolean;
         };
+        /** PublicClosureOut */
+        PublicClosureOut: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Reason */
+            reason: string;
+        };
+        /** PublicCourtOut */
+        PublicCourtOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sport */
+            sport: string;
+            /** Indoor */
+            indoor: boolean;
+            /** Surface */
+            surface: string | null;
+            /** Slot Minutes */
+            slot_minutes: number;
+        };
+        /** PublicFacilityOut */
+        PublicFacilityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Phone */
+            phone: string | null;
+            /** Contact Email */
+            contact_email: string | null;
+            /** Website */
+            website: string | null;
+            /** Address Line1 */
+            address_line1: string | null;
+            /** Address Line2 */
+            address_line2: string | null;
+            /** City */
+            city: string | null;
+            /** State */
+            state: string | null;
+            /** Postal Code */
+            postal_code: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Amenities */
+            amenities: string[];
+            /** Sports */
+            sports: string[];
+            /** Photos */
+            photos: components["schemas"]["PhotoOut"][];
+            /** Timezone */
+            timezone: string;
+            /** Currency */
+            currency: string;
+            /** Courts */
+            courts: components["schemas"]["PublicCourtOut"][];
+            hours: components["schemas"]["WeeklyHoursOut"];
+            /** Closures */
+            closures: components["schemas"]["PublicClosureOut"][];
+            /** Cancellation Policy */
+            cancellation_policy: components["schemas"]["PolicyTier"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Last Bookable Date
+             * Format: date
+             */
+            last_bookable_date: string;
+            /** Hold Minutes */
+            hold_minutes: number;
+        };
         /** ReadinessIssue */
         ReadinessIssue: {
             /** Code */
@@ -2029,6 +2632,140 @@ export interface components {
             token: string;
             /** New Password */
             new_password: string;
+        };
+        /** ScheduleBookingOut */
+        ScheduleBookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            /**
+             * Court Id
+             * Format: uuid
+             */
+            court_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Start Local */
+            start_local: string;
+            /** End Local */
+            end_local: string;
+            /** Player Name */
+            player_name: string;
+            /** Price Minor */
+            price_minor: number | null;
+            /** Hold Expires At */
+            hold_expires_at: string | null;
+            /** Cancelled By Facility */
+            cancelled_by_facility: boolean;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Refund Due Minor */
+            refund_due_minor: number | null;
+        };
+        /** ScheduleCourtOut */
+        ScheduleCourtOut: {
+            /**
+             * Court Id
+             * Format: uuid
+             */
+            court_id: string;
+            /** Name */
+            name: string;
+            /** Sport */
+            sport: string;
+            /** Slots */
+            slots: components["schemas"]["ScheduleSlotOut"][];
+        };
+        /** ScheduleSlotOut */
+        ScheduleSlotOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Start Local */
+            start_local: string;
+            /** End Local */
+            end_local: string;
+            status: components["schemas"]["SlotStatus"];
+            /** Booking Id */
+            booking_id: string | null;
+        };
+        /** SearchAvailabilityOut */
+        SearchAvailabilityOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Open Slots */
+            open_slots: number;
+            /** From Price Minor */
+            from_price_minor: number | null;
+            /** Next Slots */
+            next_slots: components["schemas"]["NextSlotOut"][];
+        };
+        /** SearchPage */
+        SearchPage: {
+            /** Items */
+            items: components["schemas"]["SearchResultOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** SearchResultOut */
+        SearchResultOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string | null;
+            /** State */
+            state: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Distance Miles */
+            distance_miles: number | null;
+            /** Sports */
+            sports: string[];
+            /** Amenities */
+            amenities: string[];
+            /** Cover Photo Url */
+            cover_photo_url: string | null;
+            /** Cover Photo Caption */
+            cover_photo_caption: string | null;
+            /** Currency */
+            currency: string;
+            availability: components["schemas"]["SearchAvailabilityOut"] | null;
         };
         /** SignupIn */
         SignupIn: {
@@ -2056,6 +2793,36 @@ export interface components {
          * @enum {string}
          */
         SkillLevel: "beginner" | "intermediate" | "advanced" | "pro";
+        /** SlotOut */
+        SlotOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Start Local */
+            start_local: string;
+            /** End Local */
+            end_local: string;
+            status: components["schemas"]["SlotStatus"];
+            /** Price Minor */
+            price_minor: number | null;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
+        };
+        /**
+         * SlotStatus
+         * @enum {string}
+         */
+        SlotStatus: "open" | "held" | "booked" | "blocked" | "past";
         /** SuspendIn */
         SuspendIn: {
             /** Reason */
@@ -4243,6 +5010,472 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PriceCalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_facilities_api_v1_public_facilities_get: {
+        parameters: {
+            query?: {
+                sport?: ("pickleball" | "badminton" | "tennis" | "squash" | "table_tennis" | "padel") | null;
+                lat?: number | null;
+                lng?: number | null;
+                radius_miles?: number;
+                /** @description Name, city or ZIP */
+                q?: string | null;
+                date?: string | null;
+                /** @description Facility-local "HH:MM" */
+                time_from?: string | null;
+                /** @description Facility-local "HH:MM", exclusive */
+                time_to?: string | null;
+                /** @description Per slot */
+                max_price_minor?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_facility_api_v1_public_facilities__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFacilityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    availability_api_v1_public_facilities__slug__availability_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                sport?: ("pickleball" | "badminton" | "tennis" | "squash" | "table_tennis" | "padel") | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_hold_api_v1_bookings_holds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_bookings_api_v1_bookings_get: {
+        parameters: {
+            query?: {
+                scope?: "upcoming" | "history";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_booking_api_v1_bookings__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_booking_api_v1_bookings__booking_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_hold_api_v1_bookings__booking_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_booking_api_v1_bookings__booking_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    booking_calendar_api_v1_bookings__booking_id__calendar_ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    facility_bookings_api_v1_facilities__facility_id__bookings_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                facility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacilityScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    facility_cancel_booking_api_v1_facilities__facility_id__bookings__booking_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+                facility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacilityCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacilityScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_api_v1_facilities__facility_id__cancellation_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationPolicy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_policy_api_v1_facilities__facility_id__cancellation_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancellationPolicy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationPolicy"];
                 };
             };
             /** @description Validation Error */

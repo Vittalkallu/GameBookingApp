@@ -49,7 +49,8 @@ verification before admin and facility pages unlock (use any authenticator app: 
 Google Authenticator, 1Password…).
 
 Demo facilities (all in Austin, TX, managed by `manager@example.com`): **Riverside Pickleball
-Club** (approved, six courts, peak/weekend/holiday pricing; `staff@example.com` is on its team),
+Club** (approved, six courts, peak/weekend/holiday pricing, a two-tier refund policy;
+`staff@example.com` is on its team; `player@example.com` has two upcoming bookings there),
 **Eastside Badminton Academy** (awaiting review, so the owner has something to approve) and
 **Hill Country Tennis** (a bare draft).
 
@@ -93,6 +94,11 @@ All settings come from environment variables; `.env.example` documents each one,
 
 Uploaded facility photos are stored on local disk in `var/media/` (`STORAGE_DIR`).
 
+Booking settings: `HOLD_MINUTES` (10), `BOOKING_HORIZON_DAYS` (60), `MAX_ACTIVE_HOLDS` (3).
+
+The search page's map is optional and loads OpenStreetMap tiles only when a user clicks **Show
+map**. To use another tile server, set `VITE_MAP_TILE_URL` (e.g. in `frontend/.env.local`).
+
 ## Project layout
 
 ```
@@ -109,7 +115,7 @@ Engineering conventions and the decisions log live in [CLAUDE.md](CLAUDE.md).
 
 1. ✅ Project setup, authentication, roles
 2. ✅ Facility onboarding, approval, courts, schedules, pricing
-3. Search, availability, holds, booking (payments stubbed)
+3. ✅ Search, availability, holds, booking (payments stubbed)
 4. Payment provider interface, fake provider, memberships, booking payments, refunds,
    webhooks; optional Stripe test-mode provider
 5. Notifications, waitlist, recurring bookings, check-in
@@ -133,6 +139,27 @@ using the rule in force at the slot's start. Precedence: specific date > time of
 weekday/weekend > court rate > facility standard rate; at equal level a court-specific rule beats
 an all-courts rule, then higher priority, then newest. **Pricing → Price preview** shows the
 result for every slot of the coming week.
+
+## Booking in a nutshell
+
+1. Anyone can **Find a court** (`/search`): filter by sport, city/ZIP/name or "use my location"
+   (with a distance), and a date, time window and maximum price. With a date, only places with a
+   matching open slot are shown, with their cheapest price and next open times.
+2. A facility's page (`/f/<slug>`) shows every court's slots for a day: available (with the
+   server's price), being booked, booked, unavailable or past. Pick up to 3 back-to-back slots on
+   one court.
+3. **Continue** holds the slots for 10 minutes (the database itself guarantees no double
+   booking). Checkout shows the price breakdown and the facility's cancellation policy; the
+   player accepts it (and the liability waiver, the first time) and confirms. **Payments are
+   simulated until Phase 4**: confirming books the court without charging. Unconfirmed holds
+   expire and the slot frees up.
+4. Players get a confirmation email and see bookings under **My bookings**, with an
+   add-to-calendar (.ics) file. They can cancel until the start; the refund follows the policy
+   they agreed to.
+5. Managers and staff see each day under **Manage → Bookings** (staff without prices). Managers
+   can cancel a booking with a reason (always a full refund, emailed to the player) and set
+   refund tiers under **Pricing → Cancellations and refunds**. Blocks, closures and archiving a
+   court are refused while they would affect existing bookings.
 
 ## Deploying later (short version)
 

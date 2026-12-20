@@ -1,0 +1,12 @@
+Hi {{ name }},
+
+You're booked.
+
+{{ facility }}, {{ court }}
+{{ when }}
+{% if address %}{{ address }}
+{% endif %}
+Booking reference: {{ reference }}
+Total: {{ price }}
+
+Booking details, calendar invite and cancellation: {{ url }}

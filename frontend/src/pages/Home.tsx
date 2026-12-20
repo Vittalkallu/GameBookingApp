@@ -1,10 +1,25 @@
-import { Link } from "react-router";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 
 import { useMe } from "@/auth/useMe";
-import { Card } from "@/components/ui";
+import { Button, Card, SelectField, TextField } from "@/components/ui";
+import { SPORTS } from "@/lib/catalog";
 
 export function HomePage() {
   const { data: me } = useMe();
+  const navigate = useNavigate();
+  const [sport, setSport] = useState("");
+  const [q, setQ] = useState("");
+  const [date, setDate] = useState(() =>
+    new Intl.DateTimeFormat("en-CA", { dateStyle: "short" }).format(new Date()),
+  );
+  const search = (e: FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams(
+      Object.entries({ sport, q: q.trim(), date }).filter(([, v]) => v),
+    );
+    navigate(`/search?${params.toString()}`);
+  };
   return (
     <div className="flex flex-col gap-8">
       <section className="rounded-3xl bg-gradient-to-br from-green-700 to-green-900 px-6 py-12 text-white sm:px-10">
@@ -31,21 +46,32 @@ export function HomePage() {
       </section>
       <Card>
         <h2 className="text-xl font-semibold">
-          {me ? `Welcome, ${me.full_name.split(" ")[0]}` : "Coming soon"}
+          {me ? `Welcome, ${me.full_name.split(" ")[0]}. Where are you playing?` : "Find a court"}
         </h2>
-        <p className="mt-2 text-slate-700">
-          Court search and booking are on their way. In the meantime you can{" "}
-          {me ? (
-            <Link to="/account" className="font-medium text-green-800 underline">
-              set up your profile
-            </Link>
-          ) : (
-            <Link to="/signup" className="font-medium text-green-800 underline">
-              create your account
-            </Link>
-          )}
-          .
-        </p>
+        <form
+          onSubmit={search}
+          className="mt-4 grid gap-4 sm:grid-cols-3"
+          aria-label="Quick search"
+        >
+          <SelectField label="Sport" value={sport} onChange={(e) => setSport(e.target.value)}>
+            <option value="">Any sport</option>
+            {SPORTS.map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+          <TextField label="City, ZIP or name" value={q} onChange={(e) => setQ(e.target.value)} />
+          <TextField
+            label="Date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <div className="sm:col-span-3">
+            <Button type="submit">Search courts</Button>
+          </div>
+        </form>
       </Card>
     </div>
   );

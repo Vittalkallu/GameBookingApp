@@ -2,6 +2,7 @@
 
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import EmailToken, MfaRecoveryCode, OAuthIdentity, RefreshToken
+from app.modules.bookings.models import Booking
 from app.modules.courts.models import Closure, Court, MaintenanceBlock, OpeningHours
 from app.modules.facilities.models import (
     Facility,
@@ -17,6 +18,7 @@ from app.modules.users.models import PlayerProfile, User
 
 __all__ = [
     "AuditLog",
+    "Booking",
     "Closure",
     "Court",
     "EmailToken",

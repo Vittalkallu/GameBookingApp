@@ -19,7 +19,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy.dialects.postgresql import CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, Timestamps, UUIDPk
@@ -91,6 +91,13 @@ class Facility(UUIDPk, Timestamps, Base):
     default_hourly_rate_minor: Mapped[int | None] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(
         String(3), default=CURRENCY, server_default=CURRENCY, nullable=False
+    )
+    # Refund tiers for player cancellations (see bookings/policy.py). Bookings snapshot it.
+    cancellation_policy: Mapped[list[dict[str, int]]] = mapped_column(
+        JSONB,
+        default=lambda: [{"min_hours_before": 24, "refund_percent": 100}],
+        server_default=text('\'[{"min_hours_before": 24, "refund_percent": 100}]\'::jsonb'),
+        nullable=False,
     )
 
     created_by: Mapped[uuid.UUID | None] = mapped_column(

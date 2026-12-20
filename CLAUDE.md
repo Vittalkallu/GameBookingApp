@@ -44,6 +44,14 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
   `schedule.py` is the pure slot generator (DST-safe) that booking will reuse.
 - `backend/app/modules/pricing/`: price rules, price calendar, `quote_with()`; `engine.py` is
   the pure precedence/rounding logic.
+- `backend/app/modules/bookings/`: holds, confirmation, cancellation (`service.py`); `models.py`
+  (the `ex_bookings_no_double_booking` exclusion constraint); `availability.py` (pure
+  `court_slots` + `load_day`: open/held/booked/blocked/past per slot, reusing `day_slots` and
+  `quote_with`); `policy.py` (pure refund tiers); `queries.py` (read-only helpers other modules
+  may import without a cycle, e.g. `ensure_no_bookings`); `router.py` (player `/bookings/...` and
+  facility `/facilities/{id}/bookings`, `/cancellation-policy`).
+- `backend/app/modules/discovery/`: public, no-sign-in search (`/public/facilities`, distance via
+  `earthdistance`), facility page and availability.
 - `backend/app/adapters/`: swappable integrations: email sender, `storage.py` (local disk;
   `MemoryStorage` in tests), `geocoding.py` (`NoGeocoder` default, opt-in Nominatim; tests
   use `FixedGeocoder`). Later: payments. `backend/app/jobs/`: scheduler interface
@@ -52,6 +60,10 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
 - `frontend/src/pages/`, `components/ui.tsx` (accessible primitives: `TextField`,
   `SelectField`, `TextAreaField`, `Checkbox`…), `auth/` (session + guards), `lib/format.ts`
   (money/time; `parseMoney` never uses floats), `lib/catalog.ts` (mirrors `core/catalog.py`).
+- `frontend/src/pages/`: `Search.tsx`, `FacilityPublic.tsx` (`/f/:slug`, slot picker),
+  `Checkout.tsx` (hold countdown, waiver + policy acceptance), `Bookings.tsx` (list + detail);
+  `lib/booking.ts` holds the pure helpers (slot selection, policy wording, countdown);
+  `components/FacilityMap.tsx` is the lazy Leaflet map (tiles: `VITE_MAP_TILE_URL`).
 - `frontend/src/pages/manage/`: facility workspace (`FacilityLayout` provides the facility via
   outlet context: `useFacility()`); `pages/admin/Facilities.tsx`: owner review queue.
 - `e2e/`: Playwright specs; `expectAccessible(page)` runs axe WCAG 2.1 AA.
@@ -69,6 +81,14 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
   teardown to commit (it can run after the response is sent).
 - **Errors**: raise `AppError` subclasses (`NotFound`, `Forbidden`, `Conflict`, …) with a stable
   `code`; response shape is `{"error": {"code", "message", "details"}}`. Messages are user-facing.
+- **Bookings**: never compute availability or prices outside `bookings/availability.py` +
+  `pricing.quote_with`. The exclusion constraint is the double-booking guarantee; app checks
+  exist for friendly errors, and a violation maps to 409 `slot_unavailable`. A hold past
+  `hold_expires_at` counts as free everywhere; flip stale holds with `expire_stale_holds()` before
+  inserting/confirming on that court (it also takes the per-court advisory lock that stops
+  concurrent writers deadlocking, so every booking write path must call it first). Schedule changes (blocks, closures, archiving a court) must
+  call `bookings.queries.ensure_no_bookings`. Facility visibility goes through
+  `facilities.service.listed_clause()` / `is_listed()` only.
 - **Authorization**: use `require_user`, `require_mfa_user`, `require_owner`,
   `require_facility_role(...)` from `app.core.deps`. Non-members get **404** for facility
   resources (no ID probing); child IDs (court, rule, photo…) from another facility are 404 too.
@@ -142,16 +162,42 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
 - 2026-12-17 Payout account details are deferred to Phase 4 (they go through the payment
   provider interface).
 
+- 2026-12-18 Phase 3: one booking row = 1-3 back-to-back slots on one court; price = sum of each
+  slot's quote at hold time, stored with per-slot `price_lines` and a snapshot of the facility's
+  cancellation policy. Statuses: held → confirmed → cancelled; held → released | expired.
+- 2026-12-18 Holds last `HOLD_MINUTES` (10); max `MAX_ACTIVE_HOLDS` (3) live holds per player;
+  booking window `BOOKING_HORIZON_DAYS` (60) facility-local days. A sweep job expires holds every
+  30 s, and stale holds are also expired on the spot when someone wants the slot.
+- 2026-12-18 Payments stubbed: `POST /bookings/{id}/confirm` stands in for a successful payment.
+  Confirming an expired hold succeeds if its slots are still free (the "late payment keeps the
+  slot if it can still be assigned" rule), else 409 `hold_expired`. Confirm is idempotent.
+- 2026-12-18 Booking needs: verified email, DOB 18+, current terms + privacy; confirming also
+  needs the current waiver (409 `waiver_required` with the version; the UI accepts it inline).
+- 2026-12-18 Cancellation policy: up to 5 tiers `{min_hours_before, refund_percent}` on the
+  facility (default ≥24 h → 100 %), non-increasing as notice shrinks; refund rounded half-up in
+  integers. Players can cancel confirmed bookings until the start; facility managers until the
+  end, always 100 % and with a reason emailed to the player. `refund_due_minor` is recorded; money
+  moves in Phase 4. Both cancellations are audited.
+- 2026-12-18 Blocks, closures and court archiving that overlap live bookings (including holds)
+  are refused with 409 `bookings_in_the_way` + references; managers cancel bookings first.
+- 2026-12-18 Account deletion is refused while the user has upcoming confirmed bookings; their
+  holds are released. Data export includes the user's bookings.
+- 2026-12-18 Search is public and anonymous. With a date it computes real availability for up to
+  200 candidate facilities (same engine as booking). The map is opt-in ("Show map") so nothing is
+  fetched from OpenStreetMap unless the user asks; markers are vector (no image assets).
+- 2026-12-18 Staff see the day schedule with player names but no prices or refunds.
+
 ## Known follow-ups
 - `npm audit`: 4 moderate advisories in build-time `workbox-build → glob/minimatch` (via
   vite-plugin-pwa). Not shipped to browsers. Re-check in Phase 7.
 - Safari may refuse `Secure` cookies on http://localhost; set `COOKIE_SECURE=false` locally if so.
-- Phase 3: creating a maintenance block or closure over existing bookings must be handled
-  (refuse, or cancel + refund). Booking must reuse `courts.schedule.day_slots` and
-  `pricing.service.quote_with`, and store the quoted price.
 - Phase 4: payout account details at onboarding; facility listing requires an active
-  membership.
-- E2E `auth.spec.ts` "two-step verification" can time out on desktop: it waits up to ~30 s for
-  the next TOTP window inside the default 30 s test timeout. Mark it `test.slow()`.
+  membership (add to `listed_clause()`/`is_listed()`); players need an active membership to book
+  (add to `bookings.service.check_can_book`); `confirm` moves behind the payment provider and its
+  signed webhook, and `refund_due_minor` becomes a real refund.
+- Phase 5: walk-ins (staff-created, paid offline, skip the membership check) and check-in;
+  booking reminders; waitlist on `held`/`booked` slots.
+- Search computes availability per candidate facility (cap 200). Fine for a city; precompute
+  open-slot summaries if candidate counts grow.
 - Uploaded photos aren't deleted from disk when a whole facility is deleted (no facility
   deletion yet).

@@ -21,7 +21,11 @@ from app.jobs.scheduler import APSchedulerJobs, JobScheduler, NoopJobs
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.google import router as google_router
 from app.modules.auth.router import router as auth_router
+from app.modules.bookings.router import facility_router as facility_bookings_router
+from app.modules.bookings.router import router as bookings_router
+from app.modules.bookings.service import expire_holds
 from app.modules.courts.router import router as courts_router
+from app.modules.discovery.router import router as discovery_router
 from app.modules.facilities.admin_router import router as admin_facilities_router
 from app.modules.facilities.router import invites_router, media_router
 from app.modules.facilities.router import router as facilities_router
@@ -42,7 +46,11 @@ def register_jobs(app: FastAPI, jobs: JobScheduler) -> None:
     async def deliver_notifications() -> None:
         await dispatch_pending(get_sessionmaker(), app.state.senders)
 
+    async def expire_booking_holds() -> None:
+        await expire_holds(get_sessionmaker())
+
     jobs.every("deliver_notifications", 5, deliver_notifications)
+    jobs.every("expire_booking_holds", 30, expire_booking_holds)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -99,6 +107,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         invites_router,
         courts_router,
         pricing_router,
+        discovery_router,
+        bookings_router,
+        facility_bookings_router,
         media_router,
         health_router,
     ):

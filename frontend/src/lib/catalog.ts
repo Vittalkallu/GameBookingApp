@@ -50,6 +50,13 @@ export const US_TIMEZONES = [
   ["Pacific/Honolulu", "Hawaii (Honolulu)"],
 ] as const;
 
+export type Sport = (typeof SPORTS)[number][0];
+
+/** A sport from a URL or form, if it's one we know (anything else becomes undefined). */
+export function asSport(value: string | null | undefined): Sport | undefined {
+  return SPORTS.find(([v]) => v === value)?.[0];
+}
+
 export function sportLabel(value: string): string {
   return SPORTS.find(([v]) => v === value)?.[1] ?? value;
 }
