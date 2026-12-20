@@ -1,8 +1,9 @@
 """Idempotent demo data for local development: `make seed`.
 
-Refuses to run unless APP_ENV=dev. Creates demo users and three facilities in Austin, TX
-(approved, pending review, draft) with courts, hours and pricing, and gives the demo player two
-upcoming bookings at the approved one (priced by the real pricing engine).
+Refuses to run unless APP_ENV=dev, or with `--allow-non-dev` plus a non-default DEMO_PASSWORD
+(for a demo deployment such as the OpenShift sandbox). Creates demo users and three facilities
+in Austin, TX (approved, pending review, draft) with courts, hours and pricing, and gives the
+demo player two upcoming bookings at the approved one (priced by the real pricing engine).
 All demo accounts share DEMO_PASSWORD (default below). Demo emails use example.com
 (reserved for documentation); in dev, Mailpit catches anything sent to them.
 """
@@ -296,10 +297,17 @@ async def seed() -> list[str]:
     return created
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
     if get_settings().app_env != "dev":
-        sys.stderr.write("Refusing to seed: APP_ENV is not 'dev'.\n")
-        return 1
+        # A demo on a shared/public URL (e.g. an OpenShift sandbox) is allowed only on purpose
+        # and never with the well-known default password.
+        if "--allow-non-dev" not in args:
+            sys.stderr.write("Refusing to seed: APP_ENV is not 'dev' (pass --allow-non-dev).\n")
+            return 1
+        if os.environ.get("DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD) == DEFAULT_DEMO_PASSWORD:
+            sys.stderr.write("Refusing to seed outside dev without a non-default DEMO_PASSWORD.\n")
+            return 1
     created = asyncio.run(seed())
     sys.stdout.write(
         ("Created: " + ", ".join(created) if created else "Demo data already present.") + "\n"

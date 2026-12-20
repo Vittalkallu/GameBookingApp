@@ -1,0 +1,50 @@
+# In-cluster image builds. "Binary" source: `oc start-build <name> --from-dir=backend|frontend`
+# uploads your local working tree (honouring .dockerignore) and builds its Dockerfile on the
+# cluster's own (x86) nodes, so no registry account or cross-arch build is needed.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: courtbook-api
+spec:
+  lookupPolicy: { local: true }
+---
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: courtbook-web
+spec:
+  lookupPolicy: { local: true }
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: courtbook-api
+spec:
+  source: { type: Binary }
+  strategy:
+    type: Docker
+    dockerStrategy: { dockerfilePath: Dockerfile }
+  output:
+    to: { kind: ImageStreamTag, name: "courtbook-api:latest" }
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 2Gi }
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: courtbook-web
+spec:
+  source: { type: Binary }
+  strategy:
+    type: Docker
+    dockerStrategy: { dockerfilePath: Dockerfile }
+  output:
+    to: { kind: ImageStreamTag, name: "courtbook-web:latest" }
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 3Gi }
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3

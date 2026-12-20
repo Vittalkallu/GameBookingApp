@@ -161,7 +161,57 @@ result for every slot of the coming week.
    refund tiers under **Pricing → Cancellations and refunds**. Blocks, closures and archiving a
    court are refused while they would affect existing bookings.
 
-## Deploying later (short version)
+## Running the production images
+
+`make containers-up` builds the two production images and runs the whole stack from them at
+http://localhost:8080 (Mailpit at http://localhost:8026), with every container on an arbitrary
+non-root UID, as OpenShift runs them. `make containers-smoke` tests it end to end;
+`make containers-down` stops it (`V=1` also deletes its data). It uses its own database volume,
+separate from `make dev`.
+
+- `backend/Dockerfile`: the API (uvicorn, one process) on port 8000.
+- `frontend/Dockerfile`: the built web app on unprivileged nginx (port 8080), which also
+  proxies `/api`, `/docs` and `/openapi.json` to the API, so the browser sees one origin (cookies
+  and CSRF depend on that).
+
+## Deploying to OpenShift (Developer Sandbox)
+
+Everything runs inside your OpenShift project: PostgreSQL 17, Mailpit, the API and the web app.
+Images are built **in the cluster** from your working tree (`oc start-build --from-dir`), so you
+need no registry account, and an Apple-silicon laptop doesn't have to build x86 images.
+
+1. Start a free sandbox at https://developers.redhat.com/developer-sandbox, open the console,
+   click your name → **Copy login command**, and run the `oc login …` it shows
+   (`brew install openshift-cli` if you don't have `oc`).
+2. `make os-deploy`. This creates random secrets (stored only in the cluster), applies
+   `infra/openshift/`, builds both images and waits for them to start. It prints the public
+   `https://courtbook-<project>.apps.<cluster>` URL. Run it again after code changes (or
+   `make os-build WHICH=api|web` to rebuild one image).
+3. `make os-owner EMAIL=you@example.com NAME="Your Name"` creates the platform owner.
+4. Emails (sign-up verification, password resets, bookings) go to the in-cluster Mailpit, which
+   is deliberately not public: `make os-mail` and open http://localhost:8025.
+5. Optional: `make os-seed` loads the demo facilities and users with a **random** password
+   (printed once, kept in Secret `courtbook-demo`). Anyone with the URL can use those accounts.
+6. `make os-smoke` signs up a throwaway user through the public URL and checks the whole path.
+
+Other commands: `make os-status`, `os-logs C=api|web|db|mailpit`, `os-backup` /
+`os-restore FILE=…` (the database, to and from `backups/` on your laptop), `os-stop` /
+`os-start`, and `os-destroy` (deletes everything, data included, after asking).
+
+What to know about the sandbox:
+
+- It lasts **30 days**; take an `make os-backup` before it ends and `make os-restore` into the
+  next one. Uploaded photos live on a volume that backups don't include.
+- The sandbox **deletes pods after 12 hours**; they restart on their own, and data on the volumes
+  survives. Emails in Mailpit don't (it keeps them in memory).
+- The API runs as exactly **one** pod: the login rate limiter and the scheduled jobs (hold
+  expiry, email outbox) run in-process. Don't scale it up until they move to shared storage.
+- The sandbox's own network policies let any pod in the project reach any other, so the
+  database's protection is its password and the absence of a route; only the web app is public.
+- For real email, set `SMTP_*` in `scripts/openshift.sh` (ConfigMap `courtbook-config`) and
+  add `SMTP_PASSWORD` to Secret `courtbook-app`, then re-run `make os-deploy`.
+
+## Deploying elsewhere (short version)
 
 The app runs anywhere Python, Node and PostgreSQL run. To go live you would:
 

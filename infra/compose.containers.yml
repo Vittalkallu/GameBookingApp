@@ -1,0 +1,96 @@
+# The production images on your laptop, run the way OpenShift runs them (an arbitrary UID in
+# group 0, all capabilities dropped). `make containers-up` → http://localhost:8080
+# Secrets come from the repo-root .env (`make env`). Separate project and volume from
+# `make dev`, so it never touches your dev database.
+name: courtbook-containers
+
+x-hardened: &hardened
+  user: "1000770000:0"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-app-env: &app-env
+  APP_BASE_URL: http://localhost:8080
+  CORS_ORIGINS: http://localhost:8080
+  POSTGRES_HOST: db
+  POSTGRES_USER: ${POSTGRES_USER:-courtbook}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env first}
+  POSTGRES_DB: ${POSTGRES_DB:-courtbook}
+  JWT_SECRET: ${JWT_SECRET:?run make env first}
+  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?run make env first}
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  # Browsers treat http://localhost as secure, so Secure cookies work (Safari may not).
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+
+services:
+  db:
+    <<: *hardened
+    image: mirror.gcr.io/library/postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-courtbook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env first}
+      POSTGRES_DB: ${POSTGRES_DB:-courtbook}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    depends_on:
+      volume-perms: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # OpenShift gives volumes to the pod's group; Docker doesn't, so do it once here.
+  volume-perms:
+    image: mirror.gcr.io/library/postgres:17
+    user: "0:0"
+    command: ["sh", "-c", "chgrp 0 /pg /media && chmod 2770 /pg /media"]
+    volumes:
+      - pgdata:/pg
+      - media:/media
+
+  mailpit:
+    <<: *hardened
+    image: ghcr.io/axllent/mailpit:v1.27
+    ports: ["8026:8025"]
+
+  migrate:
+    <<: *hardened
+    image: courtbook-api:local
+    build: ../backend
+    command: ["alembic", "upgrade", "head"]
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *hardened
+    image: courtbook-api:local
+    environment:
+      <<: *app-env
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - media:/data/media
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    <<: *hardened
+    image: courtbook-web:local
+    build: ../frontend
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports: ["8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  media:
