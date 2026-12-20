@@ -7,16 +7,9 @@ import { z } from "zod";
 import { api, errorMessage, unwrap, type Me, type Schemas } from "@/api/client";
 import { useMe, useSetMe } from "@/auth/useMe";
 import { Alert, Button, Card, PageLoading, PageTitle, TextField } from "@/components/ui";
+import { SPORTS } from "@/lib/catalog";
 import { applyServerError, PASSWORD_HINT } from "@/lib/forms";
 
-const SPORTS = [
-  ["pickleball", "Pickleball"],
-  ["badminton", "Badminton"],
-  ["tennis", "Tennis"],
-  ["squash", "Squash"],
-  ["table_tennis", "Table tennis"],
-  ["padel", "Padel"],
-] as const;
 const LEVELS = ["beginner", "intermediate", "advanced", "pro"] as const;
 
 export function AccountPage() {

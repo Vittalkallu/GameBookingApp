@@ -1,0 +1,9 @@
+Hello,
+
+{{ inviter }} invited you to join {{ facility }} on {{ app_name }} as {{ 'a manager' if role == 'manager' else 'staff' }}.
+
+Sign in (or create an account) with this email address, then accept the invite.
+
+Accept invite: {{ url }}
+
+This invite expires in {{ expires_days }} days. If you weren't expecting it, you can ignore this email.

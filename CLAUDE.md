@@ -32,28 +32,51 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
 
 ## Layout
 - `backend/app/core/`: config, db, security, errors, logging, middleware (CSRF, headers,
-  request IDs), rate limiting, auth deps (`deps.py`), clock, validators.
+  request IDs), rate limiting, auth deps (`deps.py`), clock, validators (`WallTime`,
+  `HourlyRate`), `tz.py` (facility-local ↔ UTC), `catalog.py` (sports, amenities).
 - `backend/app/modules/<name>/`: `models.py`, `schemas.py`, `service.py` (business rules),
   `router.py`. Routers stay thin; services hold logic. Modules talk via services, not each
   other's models (exception: auth/user core tables).
-- `backend/app/adapters/`: swappable integrations (email sender today; payments, storage,
-  geocoding later). `backend/app/jobs/`: scheduler interface (APScheduler in-process).
+- `backend/app/modules/facilities/`: facility profile, photos, team/invites (`service.py`),
+  review lifecycle + readiness checklist + full facility view (`lifecycle.py`), owner routes
+  (`admin_router.py`), public `/media/...`.
+- `backend/app/modules/courts/`: courts, weekly hours, closures, maintenance blocks;
+  `schedule.py` is the pure slot generator (DST-safe) that booking will reuse.
+- `backend/app/modules/pricing/`: price rules, price calendar, `quote_with()`; `engine.py` is
+  the pure precedence/rounding logic.
+- `backend/app/adapters/`: swappable integrations: email sender, `storage.py` (local disk;
+  `MemoryStorage` in tests), `geocoding.py` (`NoGeocoder` default, opt-in Nominatim; tests
+  use `FixedGeocoder`). Later: payments. `backend/app/jobs/`: scheduler interface
+  (APScheduler in-process).
 - `frontend/src/api/client.ts`: typed client (openapi-fetch). Use `unwrap(api.GET(...))`.
-- `frontend/src/pages/`, `components/ui.tsx` (accessible primitives), `auth/` (session + guards).
+- `frontend/src/pages/`, `components/ui.tsx` (accessible primitives: `TextField`,
+  `SelectField`, `TextAreaField`, `Checkbox`…), `auth/` (session + guards), `lib/format.ts`
+  (money/time; `parseMoney` never uses floats), `lib/catalog.ts` (mirrors `core/catalog.py`).
+- `frontend/src/pages/manage/`: facility workspace (`FacilityLayout` provides the facility via
+  outlet context: `useFacility()`); `pages/admin/Facilities.tsx`: owner review queue.
 - `e2e/`: Playwright specs; `expectAccessible(page)` runs axe WCAG 2.1 AA.
 
 ## Conventions
 - **Money**: integer minor units + ISO currency code. Never floats.
 - **Time**: store UTC (`timestamptz`); convert to the facility's IANA zone for display/slots.
   Use `app.core.clock.utcnow()` (injectable) instead of `datetime.now()` in app code.
+  Recurring wall-clock rules (opening hours, price windows) are stored as minutes since local
+  midnight (0–1440) and exchanged as `"HH:MM"` on quarter hours (`WallTime`; `"24:00"` = end of
+  day). One-off local instants (maintenance blocks) are sent as naive local datetimes, and
+  times that don't exist because of DST are rejected (`wall_time_exists`).
 - **Server owns prices and permissions.** Never trust client-sent prices/roles.
 - **Commits**: handlers call `await session.commit()` explicitly. Don't rely on dependency
   teardown to commit (it can run after the response is sent).
 - **Errors**: raise `AppError` subclasses (`NotFound`, `Forbidden`, `Conflict`, …) with a stable
   `code`; response shape is `{"error": {"code", "message", "details"}}`. Messages are user-facing.
-- **Authorization**: use `require_user`, `require_owner`, `require_facility_role(...)` from
-  `app.core.deps`. Non-members get **404** for facility resources (no ID probing).
-  Every new facility-scoped endpoint needs a cross-tenant test.
+- **Authorization**: use `require_user`, `require_mfa_user`, `require_owner`,
+  `require_facility_role(...)` from `app.core.deps`. Non-members get **404** for facility
+  resources (no ID probing); child IDs (court, rule, photo…) from another facility are 404 too.
+  Mutating facility routes use `require_facility_role(MANAGER, writable=True)` (refuses while
+  suspended). Staff never see pricing or team. Every new facility-scoped endpoint needs a
+  cross-tenant test: add it to `test_cross_tenant_access_is_404`.
+- **Uploads**: images are re-encoded to WebP with Pillow (strips EXIF/GPS, defeats polyglots),
+  size- and pixel-limited; storage keys are server-generated. Never serve user bytes as-is.
 - **Enums**: `str_enum()` (VARCHAR + CHECK), not native PG enums.
 - **Audit**: `app.modules.audit.service.record()` for pricing changes, refunds, approvals and
   admin actions. Table is append-only (DB trigger). No personal data in before/after.
@@ -63,7 +86,9 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
   safety net, not a licence. Request log has path only (no query string).
 - **Tests**: integration tests use the real Postgres test DB inside a rolled-back transaction.
   Capture IDs (`mu.id`, `facility.id`) before requests: a failed request rolls back the shared
-  session and expires loaded objects. Use `frozen_clock` for time-dependent behaviour.
+  session and expires loaded objects. Use `frozen_clock` for time-dependent behaviour; after
+  jumping it more than 10 minutes, `login()` again (the access token expires).
+  `managed_facility(ready=True)` gives a signed-in MFA manager with a submittable facility.
 - **Frontend**: every input via `TextField` (label + aria-invalid + described-by errors);
   every async view has loading, empty and error states; touch targets ≥ 44px (`min-h-11`).
 
@@ -92,7 +117,41 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
 - 2026-12-17 OpenAPI export strips the `/api/v1` prefix (moved to `servers`) so the generated
   client uses short paths (`api.GET("/me")`).
 
+- 2026-12-17 Phase 2: a facility's sports are derived from its active courts (no separate
+  field). Courts are archived, never deleted. Slot length: facility default (30/60/90) with an
+  optional per-court override.
+- 2026-12-17 Pricing: the rate is the one in force at the slot's **start** (no pro-rating across
+  a window boundary); price = rate × minutes / 60 rounded half-up to the cent. Weekend =
+  Sat–Sun. Rules are hard-deleted (audited with a before snapshot); bookings will snapshot
+  prices. `price_rules.created_at` uses `clock_timestamp()` so "newest wins" works inside one
+  transaction.
+- 2026-12-17 Slots are generated in real time from each open interval's start, so DST days have
+  true-length slots (23 h / 25 h days when open around the clock).
+- 2026-12-17 Facility lifecycle: draft/rejected → pending_review (readiness checklist must
+  pass: address, phone or email, description, ≥1 active court, hours, a price for every court)
+  → approved | rejected (reason required, emailed). Approved ↔ suspended. Managers may keep
+  editing while pending and after approval (no re-review); edits are blocked only while
+  suspended. Search visibility will also need an active membership (Phase 4).
+- 2026-12-17 Registering a facility requires an MFA-verified session; the registrant becomes its
+  manager. Limit 10 facilities per user, 100 courts and 200 price rules per facility, 10 photos.
+- 2026-12-17 Team invites: hashed single-use token, 7 days, the accepting account's email must
+  match; re-inviting replaces the open invite. The last manager can't be removed.
+- 2026-12-17 Geocoding defaults to `none` (offline; managers type coordinates). Nominatim is
+  opt-in because it sends addresses to a third party. Cache rows hold a hash, not the address.
+  Changing the street address clears stale coordinates unless new ones are given.
+- 2026-12-17 Payout account details are deferred to Phase 4 (they go through the payment
+  provider interface).
+
 ## Known follow-ups
 - `npm audit`: 4 moderate advisories in build-time `workbox-build → glob/minimatch` (via
   vite-plugin-pwa). Not shipped to browsers. Re-check in Phase 7.
 - Safari may refuse `Secure` cookies on http://localhost; set `COOKIE_SECURE=false` locally if so.
+- Phase 3: creating a maintenance block or closure over existing bookings must be handled
+  (refuse, or cancel + refund). Booking must reuse `courts.schedule.day_slots` and
+  `pricing.service.quote_with`, and store the quoted price.
+- Phase 4: payout account details at onboarding; facility listing requires an active
+  membership.
+- E2E `auth.spec.ts` "two-step verification" can time out on desktop: it waits up to ~30 s for
+  the next TOTP window inside the default 30 s test timeout. Mark it `test.slow()`.
+- Uploaded photos aren't deleted from disk when a whole facility is deleted (no facility
+  deletion yet).

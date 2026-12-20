@@ -6,12 +6,11 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.catalog import SPORTS
 from app.core.validators import DateOfBirth
 from app.modules.facilities.models import FacilityRole
 from app.modules.legal.models import LegalKind
 from app.modules.users.models import PlatformRole, SkillLevel, UserStatus
-
-SPORTS = ("pickleball", "badminton", "tennis", "squash", "table_tennis", "padel")
 
 
 class ProfileOut(BaseModel):

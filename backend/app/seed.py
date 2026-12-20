@@ -1,6 +1,7 @@
 """Idempotent demo data for local development: `make seed`.
 
-Refuses to run unless APP_ENV=dev. Later phases add facilities, courts and bookings here.
+Refuses to run unless APP_ENV=dev. Creates demo users and three facilities in Austin, TX
+(approved, pending review, draft) with courts, hours and pricing. Later phases add bookings.
 All demo accounts share DEMO_PASSWORD (default below). Demo emails use example.com
 (reserved for documentation); in dev, Mailpit catches anything sent to them.
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+from dataclasses import dataclass, field
 from datetime import date
 
 from sqlalchemy import select
@@ -19,7 +21,10 @@ from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.db import dispose_engine, get_sessionmaker
 from app.core.security import hash_password
+from app.modules.courts.models import Court, OpeningHours
+from app.modules.facilities.models import Facility, FacilityMember, FacilityRole, FacilityStatus
 from app.modules.legal.models import LegalAcceptance, LegalDocument
+from app.modules.pricing.models import DayType, PriceRule, PriceRuleKind
 from app.modules.users.models import PlatformRole, PlayerProfile, SkillLevel, User
 
 DEFAULT_DEMO_PASSWORD = "courtbook-demo-pass"  # noqa: S105  (dev-only demo credential)
@@ -60,6 +65,143 @@ async def _ensure_user(
     return user, True
 
 
+@dataclass
+class DemoFacility:
+    slug: str
+    name: str
+    status: FacilityStatus
+    description: str
+    address: tuple[str, str, str, str]  # line1, city, state, zip
+    coords: tuple[float, float]
+    courts: list[tuple[str, str, int | None]]  # name, sport, court rate (cents/hour)
+    default_rate: int
+    weekday_hours: tuple[int, int]
+    weekend_hours: tuple[int, int]
+    amenities: list[str]
+    rules: list[dict[str, object]] = field(default_factory=list)
+    staff: bool = False
+
+
+DEMO_FACILITIES = [
+    DemoFacility(
+        slug="riverside-pickleball-club",
+        name="Riverside Pickleball Club",
+        status=FacilityStatus.APPROVED,
+        description="Six indoor courts by the river: four pickleball, two badminton. "
+        "Pro lighting, cushioned surfaces and free parking.",
+        address=("1200 Riverside Dr", "Austin", "TX", "78704"),
+        coords=(30.2531, -97.7395),
+        courts=[
+            ("Pickleball 1", "pickleball", None),
+            ("Pickleball 2", "pickleball", None),
+            ("Pickleball 3", "pickleball", None),
+            ("Pickleball 4", "pickleball", None),
+            ("Badminton A", "badminton", 2000),
+            ("Badminton B", "badminton", 2000),
+        ],
+        default_rate=2400,
+        weekday_hours=(6 * 60, 22 * 60),
+        weekend_hours=(7 * 60, 21 * 60),
+        amenities=["parking", "restrooms", "lights", "air_conditioning", "equipment_rental"],
+        rules=[
+            {"kind": PriceRuleKind.TIME_WINDOW, "label": "Weekday peak", "rate_minor": 3600,
+             "start_minute": 17 * 60, "end_minute": 21 * 60, "days_of_week": [0, 1, 2, 3, 4]},
+            {"kind": PriceRuleKind.DAY_TYPE, "label": "Weekend", "rate_minor": 3000,
+             "day_type": DayType.WEEKEND},
+            {"kind": PriceRuleKind.DATE, "label": "New Year's Day", "rate_minor": 4000,
+             "on_date": date(2027, 1, 1)},
+        ],
+        staff=True,
+    ),
+    DemoFacility(
+        slug="eastside-badminton-academy",
+        name="Eastside Badminton Academy",
+        status=FacilityStatus.PENDING_REVIEW,
+        description="Tournament-grade badminton hall with wooden floors and coaching lanes.",
+        address=("4500 E 7th St", "Austin", "TX", "78702"),
+        coords=(30.2595, -97.7012),
+        courts=[("Court 1", "badminton", None), ("Court 2", "badminton", None),
+                ("Court 3", "badminton", None)],
+        default_rate=1800,
+        weekday_hours=(7 * 60, 23 * 60),
+        weekend_hours=(8 * 60, 20 * 60),
+        amenities=["parking", "showers", "lockers", "pro_shop"],
+    ),
+    DemoFacility(
+        slug="hill-country-tennis",
+        name="Hill Country Tennis",
+        status=FacilityStatus.DRAFT,
+        description="",
+        address=("", "Austin", "TX", ""),
+        coords=(30.3500, -97.8000),
+        courts=[],
+        default_rate=0,
+        weekday_hours=(0, 0),
+        weekend_hours=(0, 0),
+        amenities=[],
+    ),
+]  # fmt: skip
+
+
+async def _ensure_facility(
+    session: AsyncSession, demo: DemoFacility, manager: User, staff: User
+) -> bool:
+    if await session.scalar(select(Facility.id).where(Facility.slug == demo.slug)):
+        return False
+    complete = demo.status != FacilityStatus.DRAFT
+    line1, city, state, zip_code = demo.address
+    facility = Facility(
+        slug=demo.slug,
+        name=demo.name,
+        timezone="America/Chicago",
+        status=demo.status,
+        description=demo.description,
+        phone="+1 512 555 0142" if complete else None,
+        contact_email=f"hello@{demo.slug}.example.com" if complete else None,
+        address_line1=line1 or None,
+        city=city,
+        state=state,
+        postal_code=zip_code or None,
+        latitude=demo.coords[0] if complete else None,
+        longitude=demo.coords[1] if complete else None,
+        amenities=demo.amenities,
+        default_hourly_rate_minor=demo.default_rate or None,
+        created_by=manager.id,
+        submitted_at=utcnow() if complete else None,
+        reviewed_at=utcnow() if demo.status == FacilityStatus.APPROVED else None,
+    )
+    session.add(facility)
+    await session.flush()
+    session.add(
+        FacilityMember(facility_id=facility.id, user_id=manager.id, role=FacilityRole.MANAGER)
+    )
+    if demo.staff:
+        session.add(
+            FacilityMember(facility_id=facility.id, user_id=staff.id, role=FacilityRole.STAFF)
+        )
+    for i, (name, sport, rate) in enumerate(demo.courts):
+        session.add(
+            Court(
+                facility_id=facility.id,
+                name=name,
+                sport=sport,
+                hourly_rate_minor=rate,
+                sort_order=i,
+            )
+        )
+    if complete:
+        for weekday in range(7):
+            start, end = demo.weekend_hours if weekday >= 5 else demo.weekday_hours
+            session.add(
+                OpeningHours(
+                    facility_id=facility.id, weekday=weekday, open_minute=start, close_minute=end
+                )
+            )
+    for rule in demo.rules:
+        session.add(PriceRule(facility_id=facility.id, **rule))
+    return True
+
+
 async def seed() -> list[str]:
     password = os.environ.get("DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
     created: list[str] = []
@@ -73,6 +215,14 @@ async def seed() -> list[str]:
                     session.add(
                         PlayerProfile(user_id=user.id, city=city, sports=sports, skill_level=level)
                     )
+        await session.flush()
+        manager = await session.scalar(select(User).where(User.email == "manager@example.com"))
+        staff = await session.scalar(select(User).where(User.email == "staff@example.com"))
+        if manager is None or staff is None:  # pragma: no cover - created just above
+            raise RuntimeError("demo manager/staff accounts missing")
+        for demo in DEMO_FACILITIES:
+            if await _ensure_facility(session, demo, manager, staff):
+                created.append(demo.name)
         await session.commit()
     await dispose_engine()
     return created

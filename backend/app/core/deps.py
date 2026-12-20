@@ -18,10 +18,10 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
-from app.core.errors import Forbidden, NotFound, Unauthorized
+from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.security import decode_jwt
 from app.modules.auth.models import RefreshToken
-from app.modules.facilities.models import FacilityMember, FacilityRole
+from app.modules.facilities.models import Facility, FacilityMember, FacilityRole, FacilityStatus
 from app.modules.users.models import User, UserStatus
 
 ACCESS_COOKIE = "cb_access"
@@ -91,6 +91,13 @@ def _require_mfa(principal: Principal) -> None:
         raise Forbidden("Sign in again with two-step verification.", code="mfa_required")
 
 
+async def require_mfa_user(principal: Principal = Depends(require_user)) -> Principal:
+    """Any signed-in user whose session passed two-step verification (e.g. to register a
+    facility, which makes them its manager)."""
+    _require_mfa(principal)
+    return principal
+
+
 async def require_owner(principal: Principal = Depends(require_user)) -> Principal:
     if not principal.user.is_owner:
         raise Forbidden()
@@ -99,11 +106,13 @@ async def require_owner(principal: Principal = Depends(require_user)) -> Princip
 
 
 def require_facility_role(
-    *roles: FacilityRole,
+    *roles: FacilityRole, writable: bool = False
 ) -> Callable[..., Awaitable[FacilityAccess]]:
     """Require membership of the facility in the `facility_id` path parameter.
 
     Managers must have MFA. Non-members get 404 (not 403) so facility IDs can't be probed.
+    `writable=True` additionally refuses changes while the platform owner has the facility
+    suspended.
     """
     allowed = set(roles) or {FacilityRole.MANAGER, FacilityRole.STAFF}
 
@@ -112,18 +121,29 @@ def require_facility_role(
         principal: Principal = Depends(require_user),
         session: AsyncSession = Depends(get_session),
     ) -> FacilityAccess:
-        role = await session.scalar(
-            select(FacilityMember.role).where(
-                FacilityMember.facility_id == facility_id,
-                FacilityMember.user_id == principal.id,
+        row = (
+            await session.execute(
+                select(FacilityMember.role, Facility.status)
+                .join(Facility, Facility.id == FacilityMember.facility_id)
+                .where(
+                    FacilityMember.facility_id == facility_id,
+                    FacilityMember.user_id == principal.id,
+                )
             )
-        )
-        if role is None:
+        ).first()
+        if row is None:
             raise NotFound("Facility not found.")
+        role, status = row
         if role not in allowed:
             raise Forbidden()
         if role == FacilityRole.MANAGER:
             _require_mfa(principal)
+        if writable and status == FacilityStatus.SUSPENDED:
+            raise Conflict(
+                "This facility is suspended by CourtBook, so it can't be changed. "
+                "Contact support for help.",
+                code="facility_suspended",
+            )
         return FacilityAccess(principal=principal, facility_id=facility_id, role=role)
 
     return _dep

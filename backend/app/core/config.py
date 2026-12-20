@@ -57,6 +57,18 @@ class Settings(BaseSettings):
 
     jobs_enabled: bool = True
 
+    # Uploaded files (facility photos). Relative paths are resolved from the repo root.
+    storage_dir: Path = Path("var/media")
+    max_upload_bytes: int = 5 * 1024 * 1024
+    max_photos_per_facility: int = 10
+
+    # Geocoding: "none" (offline, default) or "nominatim" (sends addresses to OpenStreetMap).
+    geocoder: Literal["none", "nominatim"] = "none"
+    nominatim_url: str = "https://nominatim.openstreetmap.org"
+    geocoder_user_agent: str = "CourtBook/0.1 (self-hosted court booking app)"
+
+    facility_invite_ttl_days: int = 7
+
     google_oauth_enabled: bool = False
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
@@ -71,6 +83,10 @@ class Settings(BaseSettings):
     @property
     def log_path(self) -> Path:
         return self.log_dir if self.log_dir.is_absolute() else REPO_ROOT / self.log_dir
+
+    @property
+    def storage_path(self) -> Path:
+        return self.storage_dir if self.storage_dir.is_absolute() else REPO_ROOT / self.storage_dir
 
     @property
     def is_dev(self) -> bool:

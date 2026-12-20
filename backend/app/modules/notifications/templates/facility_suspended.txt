@@ -1,0 +1,9 @@
+Hi {{ name }},
+
+{{ facility }} has been suspended on {{ app_name }} and is hidden from players. Reason:
+
+{{ reason }}
+
+Reply to this email if you have questions.
+
+Open your facility: {{ url }}

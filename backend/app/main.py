@@ -10,6 +10,8 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.adapters.email import NotificationSender, SmtpEmailSender
+from app.adapters.geocoding import build_geocoder
+from app.adapters.storage import build_storage
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_sessionmaker
 from app.core.errors import install_error_handlers
@@ -19,9 +21,14 @@ from app.jobs.scheduler import APSchedulerJobs, JobScheduler, NoopJobs
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.google import router as google_router
 from app.modules.auth.router import router as auth_router
+from app.modules.courts.router import router as courts_router
+from app.modules.facilities.admin_router import router as admin_facilities_router
+from app.modules.facilities.router import invites_router, media_router
+from app.modules.facilities.router import router as facilities_router
 from app.modules.health.router import router as health_router
 from app.modules.legal.router import router as legal_router
 from app.modules.notifications.service import dispatch_pending
+from app.modules.pricing.router import router as pricing_router
 from app.modules.users.router import router as me_router
 
 log = structlog.get_logger("app")
@@ -61,6 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.senders = build_senders(settings)
+    app.state.storage = build_storage(settings)
+    app.state.geocoder = build_geocoder(settings)
     app.state.jobs = APSchedulerJobs() if settings.jobs_enabled else NoopJobs()
     register_jobs(app, app.state.jobs)
 
@@ -79,7 +88,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     api = APIRouter(prefix=settings.api_prefix)
-    for r in (auth_router, google_router, me_router, legal_router, admin_router, health_router):
+    for r in (
+        auth_router,
+        google_router,
+        me_router,
+        legal_router,
+        admin_router,
+        admin_facilities_router,
+        facilities_router,
+        invites_router,
+        courts_router,
+        pricing_router,
+        media_router,
+        health_router,
+    ):
         api.include_router(r)
     app.include_router(api)
     return app

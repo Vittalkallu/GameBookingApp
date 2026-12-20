@@ -1,0 +1,5 @@
+Hello,
+
+{{ facility }} ({{ city }}) was submitted for review.
+
+Review facility: {{ url }}

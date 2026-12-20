@@ -5,6 +5,8 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from "react";
 
 function cx(...parts: (string | false | null | undefined)[]) {
@@ -171,5 +173,181 @@ export function PageTitle({ children, lead }: { children: ReactNode; lead?: Reac
       <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{children}</h1>
       {lead && <p className="mt-2 text-slate-700">{lead}</p>}
     </header>
+  );
+}
+
+function useFieldIds(id: string | undefined, hint: ReactNode, error: string | undefined) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const hintId = hint ? `${inputId}-hint` : undefined;
+  const errorId = error ? `${inputId}-error` : undefined;
+  return {
+    inputId,
+    hintId,
+    errorId,
+    describedBy: [hintId, errorId].filter(Boolean).join(" ") || undefined,
+  };
+}
+
+function FieldFrame({
+  label,
+  required,
+  inputId,
+  hint,
+  hintId,
+  error,
+  errorId,
+  className,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  inputId: string;
+  hint?: ReactNode;
+  hintId?: string;
+  error?: string;
+  errorId?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cx("flex flex-col gap-1", className)}>
+      <label htmlFor={inputId} className="font-medium text-slate-900">
+        {label}
+        {required && (
+          <span aria-hidden="true" className="text-red-700">
+            {" "}
+            *
+          </span>
+        )}
+      </label>
+      {hint && (
+        <p id={hintId} className="text-sm text-slate-600">
+          {hint}
+        </p>
+      )}
+      {children}
+      {error && (
+        <p id={errorId} className="text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const controlClass = (error?: string) =>
+  cx(
+    "min-h-11 rounded-lg border bg-white px-3 py-2 text-base text-slate-900",
+    "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-green-600",
+    error ? "border-red-700" : "border-slate-400",
+  );
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  error?: string;
+  hint?: ReactNode;
+  ref?: Ref<HTMLSelectElement>;
+};
+
+export function SelectField({
+  label,
+  error,
+  hint,
+  id,
+  className,
+  ref,
+  children,
+  ...rest
+}: SelectProps) {
+  const ids = useFieldIds(id, hint, error);
+  return (
+    <FieldFrame
+      label={label}
+      required={rest.required}
+      hint={hint}
+      error={error}
+      className={className}
+      {...ids}
+    >
+      <select
+        id={ids.inputId}
+        ref={ref}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={ids.describedBy}
+        className={controlClass(error)}
+        {...rest}
+      >
+        {children}
+      </select>
+    </FieldFrame>
+  );
+}
+
+type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  error?: string;
+  hint?: ReactNode;
+  ref?: Ref<HTMLTextAreaElement>;
+};
+
+export function TextAreaField({ label, error, hint, id, className, ref, ...rest }: TextAreaProps) {
+  const ids = useFieldIds(id, hint, error);
+  return (
+    <FieldFrame
+      label={label}
+      required={rest.required}
+      hint={hint}
+      error={error}
+      className={className}
+      {...ids}
+    >
+      <textarea
+        id={ids.inputId}
+        ref={ref}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={ids.describedBy}
+        className={controlClass(error)}
+        rows={4}
+        {...rest}
+      />
+    </FieldFrame>
+  );
+}
+
+type CheckboxProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: ReactNode;
+  ref?: Ref<HTMLInputElement>;
+};
+
+/** Checkbox with a large (≥44px) clickable label. */
+export function Checkbox({ label, className, ref, ...rest }: CheckboxProps) {
+  return (
+    <label
+      className={cx(
+        "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 ring-1 ring-slate-300",
+        className,
+      )}
+    >
+      <input type="checkbox" ref={ref} className="size-5 accent-green-700" {...rest} />
+      {label}
+    </label>
+  );
+}
+
+export function Badge({ children, tone }: { children: ReactNode; tone: string }) {
+  return (
+    <span className={cx("inline-block rounded px-2 py-0.5 text-sm font-medium", tone)}>
+      {children}
+    </span>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
+      <p className="font-semibold text-slate-900">{title}</p>
+      {children && <div className="mt-1 text-slate-700">{children}</div>}
+    </div>
   );
 }

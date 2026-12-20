@@ -1,0 +1,8 @@
+{% extends "_base.html" %}
+{% block body %}
+<p>Hi {{ name }},</p>
+<p><strong>{{ facility }}</strong> has been suspended on {{ app_name }} and is hidden from players. Reason:</p>
+<p><em>{{ reason }}</em></p>
+<p>Reply to this email if you have questions.</p>
+{% with url=url, label="Open your facility" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}
