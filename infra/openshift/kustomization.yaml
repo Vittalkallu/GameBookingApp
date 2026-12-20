@@ -1,0 +1,13 @@
+# `oc apply -k infra/openshift` creates everything except the per-deployment ConfigMap and
+# Secrets, which scripts/openshift.sh generates (`make os-deploy`). Not namespaced: it deploys
+# into the current `oc project`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: { app.kubernetes.io/part-of: courtbook }
+    includeSelectors: false
+resources:
+  - builds.yaml
+  - db.yaml
+  - mailpit.yaml
+  - app.yaml

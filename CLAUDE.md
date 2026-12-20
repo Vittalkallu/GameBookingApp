@@ -26,6 +26,8 @@ services only ever sit behind an interface, with a local implementation as the d
 | Demo data | `make seed` (password `courtbook-demo-pass`) |
 | Platform owner | `make create-owner EMAIL=… NAME="…"` |
 | Backups | `make backup`, `make restore FILE=…`, `make backup-verify` |
+| Production images locally (:8080, arbitrary UID) | `make containers-up`, `make containers-smoke`, `make containers-down` |
+| OpenShift (current `oc login`/project) | `make os-deploy`, `os-build WHICH=api\|web`, `os-owner`, `os-mail`, `os-smoke`, `os-logs`, `os-backup`, `os-destroy` |
 
 Services: Mailpit inbox http://localhost:8025 · API docs http://localhost:8000/docs.
 Container runtime on this Mac is **Colima** (`colima start`); compose file is `infra/docker-compose.yml`.
@@ -66,6 +68,12 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
   `components/FacilityMap.tsx` is the lazy Leaflet map (tiles: `VITE_MAP_TILE_URL`).
 - `frontend/src/pages/manage/`: facility workspace (`FacilityLayout` provides the facility via
   outlet context: `useFacility()`); `pages/admin/Facilities.tsx`: owner review queue.
+- Containers: `backend/Dockerfile` (API, uvicorn single process), `frontend/Dockerfile` +
+  `frontend/nginx/` (built PWA on unprivileged nginx; proxies `/api`, `/docs`, `/openapi.json`
+  to the API so everything is same-origin). `infra/compose.containers.yml` runs them locally the
+  way OpenShift does. `infra/openshift/` (kustomize: binary Docker BuildConfigs + ImageStreams,
+  Postgres, Mailpit, API, web, edge-TLS Route); `scripts/openshift.sh` drives it and creates the
+  Secrets/ConfigMap (never committed). `scripts/smoke.py` (stdlib only) tests any deployment.
 - `e2e/`: Playwright specs; `expectAccessible(page)` runs axe WCAG 2.1 AA.
 
 ## Conventions
@@ -187,6 +195,17 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
   fetched from OpenStreetMap unless the user asks; markers are vector (no image assets).
 - 2026-12-18 Staff see the day schedule with player names but no prices or refunds.
 
+- 2026-12-19 Containers/OpenShift: images must run as an arbitrary UID in group 0 (restricted
+  SCC; the sandbox has no anyuid), so writable paths are group-0 owned, nginx listens on 8080, and
+  Postgres uses the official image with PGDATA in a subdirectory of its volume. Base images come
+  from `mirror.gcr.io` (avoids Docker Hub rate limits on shared clusters). Images are built in
+  the cluster from the local tree (binary BuildConfigs), so no registry account and no
+  cross-arch builds. The API stays at one replica (in-process rate limiter + jobs). Mailpit has
+  no Route (its inbox holds reset links); use port-forward. nginx trusts X-Forwarded-For only
+  from private ranges and passes the API a single verified client IP.
+- 2026-12-19 The demo seed runs outside dev only with `--allow-non-dev` and a non-default
+  `DEMO_PASSWORD` (`make os-seed` generates one), so public demos never use the known password.
+
 ## Known follow-ups
 - `npm audit`: 4 moderate advisories in build-time `workbox-build → glob/minimatch` (via
   vite-plugin-pwa). Not shipped to browsers. Re-check in Phase 7.
@@ -197,6 +216,8 @@ Container runtime on this Mac is **Colima** (`colima start`); compose file is `i
   signed webhook, and `refund_due_minor` becomes a real refund.
 - Phase 5: walk-ins (staff-created, paid offline, skip the membership check) and check-in;
   booking reminders; waitlist on `held`/`booked` slots.
+- OpenShift: backups cover the database only, not uploaded photos (`courtbook-media` volume).
+  CI doesn't build the images yet; add a `docker build` job if image breakage becomes a risk.
 - Search computes availability per candidate facility (cap 200). Fine for a city; precompute
   open-slot summaries if candidate counts grow.
 - Uploaded photos aren't deleted from disk when a whole facility is deleted (no facility

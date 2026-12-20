@@ -1,0 +1,47 @@
+# Mailpit catches every email the app sends. Deliberately NOT exposed with a Route: the
+# inbox holds verification and password-reset links. Open it with
+# `make os-mail` (oc port-forward) -> http://localhost:8025.
+# To send real email instead, point SMTP_* in ConfigMap courtbook-config at a provider.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: courtbook-mailpit
+  labels: { app.kubernetes.io/name: courtbook-mailpit, app.kubernetes.io/component: mail }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: courtbook-mailpit }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: courtbook-mailpit, app.kubernetes.io/component: mail }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: mailpit
+          image: ghcr.io/axllent/mailpit:v1.27
+          env:
+            - { name: MP_MAX_MESSAGES, value: "2000" }
+          ports:
+            - { name: smtp, containerPort: 1025 }
+            - { name: http, containerPort: 8025 }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: courtbook-mailpit
+spec:
+  selector: { app.kubernetes.io/name: courtbook-mailpit }
+  ports:
+    - { name: smtp, port: 1025, targetPort: smtp }
+    - { name: http, port: 8025, targetPort: http }

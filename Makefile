@@ -3,13 +3,18 @@
 
 SHELL := /bin/bash
 COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
+CONTAINERS := docker compose -f infra/compose.containers.yml --env-file .env
+OS := ./scripts/openshift.sh
 BE := cd backend &&
 FE := cd frontend &&
 
 .DEFAULT_GOAL := help
 .PHONY: help env install dev up down services-logs migrate migration seed create-owner \
         openapi lint fmt typecheck test test-backend test-frontend check e2e e2e-install \
-        backup restore backup-verify icons clean
+        backup restore backup-verify icons clean \
+        containers-up containers-down containers-smoke \
+        os-deploy os-build os-status os-url os-seed os-owner os-mail os-smoke os-logs \
+        os-backup os-restore os-stop os-start os-destroy
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -92,3 +97,59 @@ icons: ## Regenerate PWA icons
 
 clean: ## Remove caches and build output (keeps data and .env)
 	rm -rf backend/.pytest_cache backend/.mypy_cache backend/.ruff_cache frontend/dist frontend/dev-dist
+
+# --- Production images (Docker/Colima, run like OpenShift runs them) ---
+
+containers-up: env ## Build the images and run the full stack from them: http://localhost:8080
+	$(CONTAINERS) up -d --build --wait
+	@echo "  App http://localhost:8080 · Mail http://localhost:8026"
+
+containers-down: ## Stop the container stack (V=1 also deletes its data)
+	$(CONTAINERS) down $(if $(V),-v,)
+
+containers-smoke: ## Smoke-test the local container stack
+	python3 scripts/smoke.py http://localhost:8080 --mailpit http://localhost:8026
+
+# --- OpenShift (current `oc login` + `oc project`; see README "Deploying to OpenShift") ---
+
+os-deploy: ## Deploy/update on OpenShift: secrets, resources, in-cluster builds, rollout
+	@$(OS) deploy
+
+os-build: ## Rebuild images from your working tree: make os-build [WHICH=api|web]
+	@$(OS) build $(or $(WHICH),all)
+
+os-status: ## Pods, builds, volumes and the public URL
+	@$(OS) status
+
+os-url: ## Print the public URL
+	@$(OS) url
+
+os-seed: ## Load demo data on OpenShift (random password, printed once)
+	@$(OS) seed
+
+os-owner: ## Create the platform owner: make os-owner EMAIL=you@x.com NAME="Your Name"
+	@$(OS) owner "$(EMAIL)" "$(NAME)"
+
+os-mail: ## Open the cluster's Mailpit inbox at http://localhost:8025
+	@$(OS) mail
+
+os-smoke: ## End-to-end smoke test against the public URL
+	@$(OS) smoke
+
+os-logs: ## Follow logs: make os-logs [C=api|web|db|mailpit]
+	@$(OS) logs $(or $(C),api)
+
+os-backup: ## Dump the cluster database to backups/
+	@$(OS) backup
+
+os-restore: ## Restore a dump into the cluster: make os-restore FILE=backups/x.dump
+	@$(OS) restore "$(FILE)"
+
+os-stop: ## Scale everything to zero (data kept)
+	@$(OS) stop
+
+os-start: ## Scale everything back up
+	@$(OS) start
+
+os-destroy: ## Delete CourtBook and all its data from the project (asks first)
+	@$(OS) destroy

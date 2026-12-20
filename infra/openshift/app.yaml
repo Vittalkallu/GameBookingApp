@@ -1,0 +1,146 @@
+# API + web. Images come from the in-cluster builds (builds.yaml); the image.openshift.io
+# trigger annotation rolls each Deployment out whenever its ImageStreamTag gets a new build.
+# Settings: ConfigMap courtbook-config; secrets: courtbook-db, courtbook-app (all created by
+# scripts/openshift.sh).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: courtbook-media
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: courtbook-api
+  labels: { app.kubernetes.io/name: courtbook-api, app.kubernetes.io/component: api }
+  annotations:
+    image.openshift.io/triggers: >-
+      [{"from":{"kind":"ImageStreamTag","name":"courtbook-api:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"api\")].image"},
+       {"from":{"kind":"ImageStreamTag","name":"courtbook-api:latest"},"fieldPath":"spec.template.spec.initContainers[?(@.name==\"migrate\")].image"}]
+spec:
+  # Exactly one: the login rate limiter and the scheduled jobs (hold expiry, email outbox) run
+  # in-process. Recreate because the photo volume is ReadWriteOnce.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: courtbook-api }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: courtbook-api, app.kubernetes.io/component: api }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: migrate
+          image: courtbook-api:latest
+          command: ["alembic", "upgrade", "head"]
+          envFrom: &env-from
+            - configMapRef: { name: courtbook-config }
+            - secretRef: { name: courtbook-db }
+            - secretRef: { name: courtbook-app }
+          resources: &api-resources
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 768Mi }
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: api
+          image: courtbook-api:latest
+          ports: [{ name: http, containerPort: 8000 }]
+          envFrom: *env-from
+          env:
+            # Only the web pods talk to the API (it has no Route), and their nginx replaces
+            # X-Forwarded-For with the verified client IP.
+            - { name: FORWARDED_ALLOW_IPS, value: "*" }
+          volumeMounts:
+            - { name: media, mountPath: /data/media }
+          startupProbe:
+            httpGet: { path: /api/v1/health/live, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /api/v1/health/live, port: http }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /api/v1/health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources: *api-resources
+          securityContext: *restricted
+      volumes:
+        - name: media
+          persistentVolumeClaim: { claimName: courtbook-media }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: courtbook-api
+spec:
+  selector: { app.kubernetes.io/name: courtbook-api }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: courtbook-web
+  labels: { app.kubernetes.io/name: courtbook-web, app.kubernetes.io/component: web }
+  annotations:
+    image.openshift.io/triggers: >-
+      [{"from":{"kind":"ImageStreamTag","name":"courtbook-web:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"web\")].image"}]
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: courtbook-web }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: courtbook-web, app.kubernetes.io/component: web }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: web
+          image: courtbook-web:latest
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: API_UPSTREAM, value: "http://courtbook-api:8000" }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: courtbook-web
+spec:
+  selector: { app.kubernetes.io/name: courtbook-web }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+# The only public entry point. Edge TLS with the cluster's certificate; http redirects to https.
+# Host is generated by OpenShift (courtbook-<project>.apps.<cluster>) unless you set spec.host.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: courtbook
+  annotations:
+    haproxy.router.openshift.io/timeout: 60s
+spec:
+  to: { kind: Service, name: courtbook-web }
+  port: { targetPort: http }
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
