@@ -1,0 +1,38 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# node
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# playwright
+e2e/test-results/
+e2e/playwright-report/
+e2e/.auth/
+
+# runtime data
+logs/*
+!logs/.gitkeep
+var/
+backups/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

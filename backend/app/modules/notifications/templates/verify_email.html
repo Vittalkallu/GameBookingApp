@@ -1,0 +1,7 @@
+{% extends "_base.html" %}
+{% block body %}
+<p>Hi {{ name }},</p>
+<p>Confirm your email address to finish setting up your {{ app_name }} account.</p>
+{% with url=url, label="Confirm email" %}{% include "_button.html" %}{% endwith %}
+<p>This link expires in {{ expires_hours }} hours. If you didn't sign up, you can ignore this email.</p>
+{% endblock %}

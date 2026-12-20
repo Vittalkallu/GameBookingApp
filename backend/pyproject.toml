@@ -1,0 +1,79 @@
+[project]
+name = "courtbook-backend"
+version = "0.1.0"
+description = "CourtBook API: court booking marketplace"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168.3",
+    "uvicorn[standard]>=0.58.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "email-validator>=2.4.0",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "asyncpg>=0.32.0",
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "pyjwt[crypto]>=2.15.1",
+    "pyotp>=2.12.5",
+    "cryptography>=51.0.1",
+    "apscheduler>=3.11.3,<4",
+    "structlog>=26.1.0",
+    "jinja2>=3.1.6",
+    "aiosmtplib>=5.1.3",
+    "httpx>=0.29.0",
+    "qrcode>=8.3.1",
+    "python-multipart>=0.0.36",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.0.0",
+    "hypothesis>=6.177.1",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
+    "pillow>=13.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "C4", "SIM", "RUF", "PL", "N", "DTZ", "T20"]
+ignore = [
+    "PLR0913",  # FastAPI handlers legitimately take many dependencies
+    "PLR0917",  # same, for positional service parameters
+    "PLR2004",  # magic values are fine in small comparisons
+    "B008",     # Depends() in defaults is the FastAPI idiom
+    "RUF012",
+    "N818",     # HTTP-style exception names (NotFound, Forbidden) read better
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S603", "S607", "PLR2004", "PLR0915"]
+"app/cli.py" = ["T201", "PLC0415"]
+"migrations/**" = ["S", "E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["migrations/versions"]
+
+[[tool.mypy.overrides]]
+module = ["qrcode.*", "apscheduler.*", "pyotp.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+addopts = "-ra --strict-markers"
+filterwarnings = ["error::DeprecationWarning:app.*"]

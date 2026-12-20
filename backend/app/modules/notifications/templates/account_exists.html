@@ -1,0 +1,7 @@
+{% extends "_base.html" %}
+{% block body %}
+<p>Hi {{ name }},</p>
+<p>Someone tried to create a {{ app_name }} account with this email address, but you already have one.</p>
+{% with url=login_url, label="Sign in" %}{% include "_button.html" %}{% endwith %}
+<p>Forgot your password? <a href="{{ reset_url }}">Reset it here</a>. If it wasn't you, no action is needed.</p>
+{% endblock %}
